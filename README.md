@@ -4,6 +4,12 @@
 
 Peruse（循文）把 PDF / DOCX / arXiv 论文解析为可溯源的结构化文档，并按每篇论文的自身特征**动态装配右栏可视化组件**；无论是公式重度的架构论文、几乎无公式的基准评测论文，还是医学临床与语料标注论文，都能让初学者一眼看懂大白话，同时让研究者一键核对原表、公式维度与原文出处。
 
+## 宣传片
+
+🎬 [Peruse · 展卷明理 — 宣传片](https://github.com/Sicheng-YUE/Peruse/releases/download/v2.2.2/Peruse-Promo.mp4)（MP4，约 160 MB）
+
+> 制作：GPT-6.3 Astra
+
 ---
 
 ## 核心特性
