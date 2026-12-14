@@ -1,0 +1,77 @@
+[deepseek]
+name = "DeepSeek"
+parameters = ["max_tokens", "response_format", "thinking"]
+thinking_field = "thinking"
+[deepseek.variants.default]
+name = "DeepSeek"
+url = "https://api.deepseek.com/v1"
+[deepseek.models.deepseek-flash]
+name = "DeepSeek Flash"
+max_tokens_includes_reasoning = true
+context_window = 1048576
+json_object = true
+thinking_toggle = true
+[deepseek.models.deepseek-v4-pro]
+name = "DeepSeek V4 Pro"
+max_tokens_includes_reasoning = true
+context_window = 1048576
+json_object = true
+reasoning = true
+thinking_toggle = true
+[deepseek.aliases.deepseek-chat]
+model = "deepseek-flash"
+thinking = false
+[deepseek.aliases.deepseek-reasoner]
+model = "deepseek-flash"
+thinking = true
+
+[qwen]
+name = "Qwen (DashScope)"
+parameters = ["max_tokens", "response_format", "enable_thinking"]
+thinking_field = "enable_thinking"
+[qwen.variants.cn]
+name = "中国大陆"
+url = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+[qwen.variants.sg]
+name = "新加坡"
+url = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+[qwen.variants.us]
+name = "美国"
+url = "https://dashscope-us.aliyuncs.com/compatible-mode/v1"
+[qwen.models.qwen-plus]
+name = "Qwen Plus"
+context_window = 131072
+json_object = true
+thinking_toggle = true
+json_object_with_thinking = false
+
+[kimi]
+name = "Kimi (Moonshot)"
+parameters = ["max_tokens", "response_format", "thinking"]
+thinking_field = "thinking"
+[kimi.variants.cn]
+name = "中国大陆"
+url = "https://api.moonshot.cn/v1"
+[kimi.variants.ai]
+name = "国际"
+url = "https://api.moonshot.ai/v1"
+[kimi.models."kimi-k2.5"]
+name = "Kimi K2.5"
+context_window = 262144
+json_object = true
+thinking_toggle = true
+reasoning = true
+
+[custom]
+name = "OpenAI 兼容"
+parameters = ["max_tokens", "response_format"]
+[custom.variants.default]
+name = "自定义端点"
+
+[ollama]
+name = "Ollama"
+requires_secret = false
+parameters = ["max_tokens", "response_format"]
+[ollama.variants.default]
+name = "本机"
+url = "http://127.0.0.1:11434/v1"

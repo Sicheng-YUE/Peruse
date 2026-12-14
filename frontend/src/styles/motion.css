@@ -1,0 +1,592 @@
+/* ============================================================================
+ * 循文 2.2 · 纸墨学刊微动效、开屏启封、宣纸肌理、昼夜水墨过渡与空白侧边栏
+ * ========================================================================== */
+
+/* ---------- 1. 昼夜切换径向水墨扩散过渡（View Transition API + 回退） ---------- */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.xw-theme-fading,
+.xw-theme-fading * {
+  transition: background-color 360ms var(--ease-out), color 360ms var(--ease-out), border-color 360ms var(--ease-out) !important;
+}
+
+.xw-theme-icon-spin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: xw-celestial-in 420ms var(--ease-out);
+}
+
+@keyframes xw-celestial-in {
+  from {
+    opacity: 0.3;
+    transform: rotate(-70deg) scale(0.76);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+/* ---------- 2. 宣纸纤维微噪点肌理背景（零开销内联 SVG） ---------- */
+
+.xw-paper-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 35;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+[data-theme='dark'] .xw-paper-grain {
+  opacity: 0.045;
+  mix-blend-mode: soft-light;
+}
+
+/* ---------- 3. 顶栏朱砂小印与重温开屏触发 ---------- */
+
+.xw-brand-trigger {
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.xw-brand-trigger:hover .xw-mini-seal {
+  transform: scale(1.08) rotate(-3deg);
+}
+
+.xw-mini-seal {
+  width: 21px;
+  height: 21px;
+  border-radius: 3px;
+  border: 1.5px solid var(--warn-accent);
+  color: var(--warn-accent);
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 200ms var(--ease-out), background-color 200ms var(--ease-out), color 200ms var(--ease-out);
+}
+
+.xw-brand-trigger:hover .xw-mini-seal {
+  background: var(--warn-accent);
+  color: var(--fg-on-brand);
+}
+
+/* ---------- 4. 书卷启封开屏动画（SplashCurtain） ---------- */
+
+.xw-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  background: var(--bg-page);
+  color: var(--fg-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 460ms ease;
+}
+
+.xw-splash.is-exit {
+  opacity: 0;
+  transform: translateY(-28px);
+  pointer-events: none;
+}
+
+.xw-splash-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 36px;
+}
+
+.xw-splash-rule-top,
+.xw-splash-rule-mid {
+  height: 1px;
+  background: var(--border-strong);
+  transform-origin: center;
+  animation: xw-rule-draw 620ms var(--ease-out) both;
+}
+
+.xw-splash-rule-top {
+  width: 48px;
+  margin-bottom: 6px;
+}
+
+.xw-splash-rule-mid {
+  width: 120px;
+  animation-delay: 240ms;
+}
+
+@keyframes xw-rule-draw {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+.xw-splash-seal {
+  width: 42px;
+  height: 42px;
+  border-radius: 5px;
+  border: 2px solid var(--warn-accent);
+  background: var(--warn-bg);
+  color: var(--warn-accent);
+  font-family: var(--font-serif);
+  font-size: 21px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: xw-seal-stamp 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes xw-seal-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.26) rotate(-6deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.96) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.xw-splash-wordmark {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  color: var(--fg-primary);
+  animation: xw-fade-up 520ms var(--ease-out) 140ms both;
+}
+
+.xw-splash-latin {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--fg-muted);
+  animation: xw-fade-up 520ms var(--ease-out) 220ms both;
+}
+
+.xw-splash-motto {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  letter-spacing: 0.18em;
+  color: var(--brand-primary);
+  animation: xw-fade-up 520ms var(--ease-out) 300ms both;
+}
+
+.xw-splash-skip {
+  position: absolute;
+  bottom: 28px;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--fg-muted);
+  opacity: 0.72;
+}
+
+@keyframes xw-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---------- 5. 页面切换 & 书架精装书脊质感 ---------- */
+
+.xw-page-enter {
+  animation: xw-page-in 320ms var(--ease-out) both;
+}
+
+@keyframes xw-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 书架卡片：精装纸页书脊 + 温润悬停上浮 + 错落入场 */
+.paper-card {
+  position: relative;
+  border-left: 3px solid var(--brand-primary) !important;
+  background: var(--bg-surface);
+  transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), border-color 220ms var(--ease-out) !important;
+  animation: xw-card-stagger 380ms var(--ease-out) both;
+}
+
+.paper-card:nth-child(2) { animation-delay: 55ms; }
+.paper-card:nth-child(3) { animation-delay: 110ms; }
+.paper-card:nth-child(4) { animation-delay: 165ms; }
+.paper-card:nth-child(5) { animation-delay: 220ms; }
+
+@keyframes xw-card-stagger {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.paper-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 5px;
+  width: 1px;
+  background: var(--border-subtle);
+  pointer-events: none;
+}
+
+.paper-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--fg-primary) 7%, transparent);
+  border-color: var(--border-strong);
+}
+
+.paper-card-title {
+  font-family: var(--font-serif);
+}
+
+.bookshelf-header h1 {
+  font-family: var(--font-serif);
+  letter-spacing: 0.02em;
+}
+
+/* ---------- 6. 空白侧边边栏（宽屏 >= 1340px 雅致浮现，绝不遮挡正文） ---------- */
+
+.xw-top-ink-progress {
+  position: fixed;
+  top: var(--topbar-h);
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 38;
+  background: transparent;
+  pointer-events: none;
+}
+
+.xw-top-ink-progress-fill {
+  height: 100%;
+  background: var(--brand-primary);
+  transition: width 120ms linear;
+}
+
+.xw-margin-rail {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .xw-margin-left {
+    position: fixed;
+    top: calc(var(--topbar-h) + 54px);
+    left: max(14px, calc((100vw - 1120px) / 4 - 22px));
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: 44px;
+    animation: xw-fade-up 480ms var(--ease-out) 160ms both;
+  }
+}
+
+@media (min-width: 1480px) {
+  .xw-margin-right {
+    position: fixed;
+    top: calc(var(--topbar-h) + 54px);
+    right: max(16px, calc((100vw - 1120px) / 4 - 84px));
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 162px;
+    animation: xw-fade-up 480ms var(--ease-out) 180ms both;
+  }
+}
+
+.xw-margin-line {
+  width: 1px;
+  height: 54px;
+  background: var(--border-strong);
+}
+
+.xw-margin-line.short {
+  height: 28px;
+}
+
+.xw-margin-vertical {
+  writing-mode: vertical-rl;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--fg-muted);
+  opacity: 0.8;
+  user-select: none;
+}
+
+.xw-margin-seal {
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  border: 1.5px solid var(--warn-accent);
+  background: transparent;
+  color: var(--warn-accent);
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 200ms var(--ease-out), background-color 180ms ease, color 180ms ease;
+}
+
+.xw-margin-seal:hover {
+  background: var(--warn-accent);
+  color: var(--fg-on-brand);
+}
+
+.xw-margin-seal.is-stamped {
+  animation: xw-seal-stamp 360ms var(--ease-out);
+}
+
+/* 右侧藏书札记 */
+.xw-almanac-card {
+  padding: 14px 14px 12px;
+  border-left: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.xw-almanac-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.xw-almanac-num {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--brand-primary);
+  line-height: 1.15;
+}
+
+.xw-almanac-lbl {
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+
+.xw-almanac-quote {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--fg-secondary);
+}
+
+.xw-almanac-mode {
+  border: 0;
+  background: transparent;
+  padding: 4px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--fg-muted);
+  cursor: pointer;
+  text-align: left;
+}
+
+.xw-almanac-mode:hover {
+  color: var(--brand-primary);
+}
+
+/* 全景页左侧墨水进度尺 */
+.xw-ink-ruler {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.xw-ink-ruler-track {
+  width: 2px;
+  height: 120px;
+  border-radius: 2px;
+  background: var(--border-default);
+  overflow: hidden;
+  position: relative;
+}
+
+.xw-ink-ruler-fill {
+  width: 100%;
+  background: var(--brand-primary);
+  border-radius: 2px;
+  transition: height 160ms var(--ease-out);
+}
+
+/* 全景页右侧书签导航 */
+.xw-ribbon-nav {
+  padding-left: 12px;
+  border-left: 1px solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.xw-ribbon-item {
+  border: 0;
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 12px;
+  padding: 4px 4px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  text-align: left;
+  transition: color 150ms ease, transform 150ms var(--ease-out);
+}
+
+.xw-ribbon-item:hover {
+  color: var(--fg-primary);
+  transform: translateX(2px);
+}
+
+.xw-ribbon-item.active {
+  color: var(--brand-primary);
+  font-weight: 600;
+}
+
+/* ---------- 7. 右栏组件切换、镜头变身与 SVG 图表绘制动效 ---------- */
+
+.xw-widget {
+  animation: xw-panel-reveal 260ms var(--ease-out) both;
+}
+
+.xw-morph-section {
+  animation: xw-panel-reveal 240ms var(--ease-out) both;
+}
+
+@keyframes xw-panel-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.xw-note-line {
+  animation: xw-note-in 220ms var(--ease-out) both;
+}
+
+@keyframes xw-note-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.xw-svg-surface polyline {
+  stroke-dasharray: 900;
+  stroke-dashoffset: 900;
+  animation: xw-ink-draw 620ms var(--ease-out) forwards;
+}
+
+@keyframes xw-ink-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.xw-svg-surface circle {
+  animation: xw-dot-pop 340ms var(--ease-out) both;
+}
+
+@keyframes xw-dot-pop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.xw-bar-fill {
+  transition: width 460ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xw-splash,
+  .xw-page-enter,
+  .paper-card,
+  .xw-widget,
+  .xw-morph-section,
+  .xw-note-line,
+  .xw-svg-surface polyline,
+  .xw-svg-surface circle,
+  .xw-theme-icon-spin,
+  .xw-margin-rail {
+    animation: none !important;
+    transition: none !important;
+  }
+}

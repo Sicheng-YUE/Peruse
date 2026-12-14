@@ -1,0 +1,54 @@
+[project]
+name = "xunwen-backend"
+version = "0.3.0"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "alembic>=1.18,<2",
+    "defusedxml>=0.7,<1",
+    "docling>=2.70,<3",
+    "fastapi>=0.135,<1",
+    "httpx>=0.28,<1",
+    "pydantic>=2.12,<3",
+    "pypdf>=6.10,<7",
+    "pypdfium2>=5,<6",
+    "python-multipart>=0.0.22,<1",
+    "pyyaml>=6.0.4,<7",
+    "sqlalchemy>=2.0,<2.1",
+    "torch>=2.8,<3",
+    "torchvision>=0.23,<1",
+    "uvicorn>=0.41,<1",
+]
+
+[project.scripts]
+xunwen = "xunwen.launcher:cli"
+
+[dependency-groups]
+dev = ["pytest>=9,<10", "python-docx>=1.2,<2"]
+
+[tool.uv]
+environments = [
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'linux' and platform_machine == 'aarch64'",
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+]
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+torchvision = [
+    { index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["xunwen*"]

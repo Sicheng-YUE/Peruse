@@ -1,0 +1,174 @@
+/*
+ * 循文 2.2 · 纸墨学刊 · 昼夜同源「松烟墨绿」设计令牌
+ *   - 昼（宣纸松烟）：暖宣纸 #F6F3EC · 纸页 #FCFBF8 · 松烟墨绿 #1E463B · 朱砂印泥 #B44927
+ *   - 夜（寒山墨玉）：深松墨 #0D1210 · 砚台纸 #131A17 · 雅翠松绿 #5EB391 · 暖印朱砂 #E07856
+ * 亮暗同源绿调，切换昼夜如同在绿装精印纸书旁点亮一盏暖光台灯。
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Palette Primitives (Warm Monograph Pine) */
+  --sustech-green: #1E463B;
+  --sustech-green-80: #335D52;
+  --sustech-green-12: rgba(30, 70, 59, 0.08);
+  --sustech-orange: #B44927;
+  --sustech-orange-text: #9C3C1E;
+  --sustech-orange-bg: rgba(180, 73, 39, 0.085);
+  --sustech-teal: #2D6A6B;
+  --sustech-teal-dark: #255859;
+  --sustech-teal-bg: rgba(45, 106, 107, 0.08);
+
+  /* Semantic Surfaces (Light — Warm Archival Paper) */
+  --bg-page: #F6F3EC;
+  --bg-surface: #FCFBF8;
+  --bg-subtle: #EFEAE0;
+  --bg-hover: #E7E0D3;
+  --bg-highlight: rgba(30, 70, 59, 0.11);
+  --bg-figure-frame: #FFFFFF;
+
+  /* Semantic Text (Light — Archival Ink, WCAG AA >= 4.5:1) */
+  --fg-primary: #1C1A17;
+  --fg-secondary: #534E46;
+  --fg-muted: #7F786D;
+  --fg-on-brand: #FAF8F4;
+
+  /* Hairline Borders (Light) */
+  --border-default: #E5DED0;
+  --border-strong: #D0C6B4;
+  --border-subtle: #EFEAE0;
+
+  /* Brand & Semantic Accents (Light) */
+  --brand-primary: #1E463B;
+  --brand-primary-hover: #15342B;
+  --brand-tint: rgba(30, 70, 59, 0.08);
+
+  /* Global Visual Encoding */
+  --fact-accent: #1E463B;
+  --fact-bg: rgba(30, 70, 59, 0.045);
+
+  --persona-accent: #2D6A6B;
+  --persona-bg: rgba(45, 106, 107, 0.065);
+
+  --warn-accent: #B44927;
+  --warn-text: #9C3C1E;
+  --warn-bg: rgba(180, 73, 39, 0.08);
+
+  --unverified-accent: #8C857A;
+  --unverified-bg: #F1ECE3;
+  --unverified-text: #6B655B;
+
+  /* Section Relevance Heatmap */
+  --heat-high-bg: #1E463B;
+  --heat-high-fg: #FAF8F4;
+  --heat-mid-bg: #CFDAD4;
+  --heat-mid-fg: #1C1A17;
+  --heat-low-bg: #EAE4D8;
+  --heat-low-fg: #5D574E;
+
+  /* Typography */
+  --font-sans: "PingFang SC", "Inter", "Noto Sans SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: "Songti SC", "Source Serif 4", "Noto Serif SC", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+
+  --text-h1: 24px;
+  --text-h2: 18px;
+  --text-body: 15px;
+  --text-meta: 13.5px;
+
+  /* Layout & Spacing */
+  --topbar-h: 52px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Semantic Surfaces (Dark — Unified Pine Ink-Stone / 寒山墨玉) */
+  --bg-page: #0D1210;
+  --bg-surface: #131A17;
+  --bg-subtle: #1A2420;
+  --bg-hover: #212E29;
+  --bg-highlight: rgba(94, 179, 145, 0.16);
+  --bg-figure-frame: #F6F3EC; /* Archival paper mat prevents blinding glare on scanned diagrams */
+
+  /* Semantic Text (Dark — Warm Ivory Ink, WCAG AA >= 4.5:1) */
+  --fg-primary: #ECEAE3;
+  --fg-secondary: #A5B0AA;
+  --fg-muted: #76857D;
+  --fg-on-brand: #09130F;
+
+  /* Hairline Borders (Dark) */
+  --border-default: rgba(196, 224, 211, 0.10);
+  --border-strong: rgba(196, 224, 211, 0.19);
+  --border-subtle: rgba(196, 224, 211, 0.06);
+
+  /* Brand & Semantic Accents (Dark — Unified Jade Pine #5EB391 + Warm Terracotta #E07856) */
+  --brand-primary: #5EB391;
+  --brand-primary-hover: #73C5A4;
+  --brand-tint: rgba(94, 179, 145, 0.13);
+
+  /* Global Visual Encoding (Dark) */
+  --fact-accent: #BFD0C7;
+  --fact-bg: rgba(196, 224, 211, 0.04);
+
+  --persona-accent: #7CC8C3;
+  --persona-bg: rgba(124, 200, 195, 0.11);
+
+  --warn-accent: #E07856;
+  --warn-text: #EE9376;
+  --warn-bg: rgba(224, 120, 86, 0.13);
+
+  --unverified-accent: #7E8C85;
+  --unverified-bg: rgba(196, 224, 211, 0.045);
+  --unverified-text: #9BA8A1;
+
+  /* Section Relevance Heatmap (Dark — Unified Jade Pine Scale) */
+  --heat-high-bg: #5EB391;
+  --heat-high-fg: #09130F;
+  --heat-mid-bg: rgba(94, 179, 145, 0.23);
+  --heat-mid-fg: #ECEAE3;
+  --heat-low-bg: #1A2420;
+  --heat-low-fg: #8E9C95;
+}
+
+/* Complete pre-JS fallback when OS prefers dark (exact mirror of [data-theme="dark"]) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg-page: #0D1210;
+    --bg-surface: #131A17;
+    --bg-subtle: #1A2420;
+    --bg-hover: #212E29;
+    --bg-highlight: rgba(94, 179, 145, 0.16);
+    --bg-figure-frame: #F6F3EC;
+    --fg-primary: #ECEAE3;
+    --fg-secondary: #A5B0AA;
+    --fg-muted: #76857D;
+    --fg-on-brand: #09130F;
+    --border-default: rgba(196, 224, 211, 0.10);
+    --border-strong: rgba(196, 224, 211, 0.19);
+    --border-subtle: rgba(196, 224, 211, 0.06);
+    --brand-primary: #5EB391;
+    --brand-primary-hover: #73C5A4;
+    --brand-tint: rgba(94, 179, 145, 0.13);
+    --fact-accent: #BFD0C7;
+    --fact-bg: rgba(196, 224, 211, 0.04);
+    --persona-accent: #7CC8C3;
+    --persona-bg: rgba(124, 200, 195, 0.11);
+    --warn-accent: #E07856;
+    --warn-text: #EE9376;
+    --warn-bg: rgba(224, 120, 86, 0.13);
+    --unverified-accent: #7E8C85;
+    --unverified-bg: rgba(196, 224, 211, 0.045);
+    --unverified-text: #9BA8A1;
+    --heat-high-bg: #5EB391;
+    --heat-high-fg: #09130F;
+    --heat-mid-bg: rgba(94, 179, 145, 0.23);
+    --heat-mid-fg: #ECEAE3;
+    --heat-low-bg: #1A2420;
+    --heat-low-fg: #8E9C95;
+  }
+}

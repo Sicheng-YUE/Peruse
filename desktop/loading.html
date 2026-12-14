@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>循文 · 启动中</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #F6F3EC;
+    color: #1C1A17;
+    font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    html, body {
+      background: #0D1210;
+      color: #ECEAE3;
+    }
+    .app-icon { filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.45)); }
+    .sub { color: #76857D; }
+    .status { color: #5EB391; }
+    .bar { background: rgba(196,224,211,0.12); }
+    .bar i { background: #5EB391; }
+  }
+  .wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 24px;
+    text-align: center;
+  }
+  .app-icon {
+    width: 68px;
+    height: 68px;
+    display: block;
+    filter: drop-shadow(0 8px 18px rgba(17, 36, 30, 0.18));
+  }
+  .title {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.24em;
+    padding-left: 0.24em;
+  }
+  .sub {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: #7F786D;
+  }
+  .bar {
+    width: 140px;
+    height: 2px;
+    border-radius: 2px;
+    background: #E5DED0;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .bar i {
+    display: block;
+    width: 46%;
+    height: 100%;
+    background: #1E463B;
+    animation: slide 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  @keyframes slide {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(260%); }
+  }
+  .status {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    font-size: 12.5px;
+    color: #1E463B;
+    max-width: 380px;
+    line-height: 1.55;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <img class="app-icon" src="./assets/icon.svg" alt="循文" />
+    <div class="title">循 文</div>
+    <div class="sub">XUNWEN DESKTOP · v2.2</div>
+    <div class="bar"><i></i></div>
+    <div class="status" id="status">正在连接本地论文引擎…</div>
+  </div>
+</body>
+</html>

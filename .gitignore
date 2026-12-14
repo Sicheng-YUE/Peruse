@@ -1,0 +1,49 @@
+# Secrets & local environment
+.env
+.env.*
+!.env.example
+secrets.env
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+build/
+dist/
+
+# Node / Frontend
+node_modules/
+.pnpm-store/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Local runtime data & user papers
+data/
+.xunwen-data/
+.xunwen-state/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Logs & OS files
+*.log
+logs/
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/
+*.swp

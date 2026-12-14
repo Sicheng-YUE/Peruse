@@ -1,0 +1,23 @@
+{
+  "name": "循文 · Xunwen",
+  "short_name": "循文",
+  "description": "面向学术研究者的本地论文精读与自适应视觉工作台",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F3EC",
+  "theme_color": "#1E463B",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
