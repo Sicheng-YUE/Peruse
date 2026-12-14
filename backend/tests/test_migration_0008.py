@@ -5,7 +5,7 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 
-from xunwen.db import make_engine
+from peruse.db import make_engine
 
 
 def _insert(conn, table, **values):

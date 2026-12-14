@@ -6,10 +6,10 @@ import pytest
 @pytest.fixture(autouse=True)
 def isolated_provider_environment(monkeypatch, tmp_path):
     for key in tuple(os.environ):
-        if key.startswith(("XUNWEN_DEFAULT_", "XUNWEN_CUSTOM_", "XUNWEN_OLLAMA_")):
+        if key.startswith(("PERUSE_DEFAULT_", "PERUSE_CUSTOM_", "PERUSE_OLLAMA_")):
             monkeypatch.delenv(key)
-    monkeypatch.setenv("XUNWEN_SECRETS_FILE", str(tmp_path / "isolated-secrets.env"))
-    monkeypatch.setenv("XUNWEN_SECRET_WRITE", "true")
+    monkeypatch.setenv("PERUSE_SECRETS_FILE", str(tmp_path / "isolated-secrets.env"))
+    monkeypatch.setenv("PERUSE_SECRET_WRITE", "true")
 
 
 def acknowledge_mock_destinations(client):

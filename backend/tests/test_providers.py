@@ -5,18 +5,18 @@ from pathlib import Path
 import httpx
 import pytest
 
-from xunwen.providers import ProviderAdapter, Secrets
-from xunwen.schema import Problem
+from peruse.providers import ProviderAdapter, Secrets
+from peruse.schema import Problem
 
 
 @pytest.fixture(autouse=True)
 def authorize_mock_transport(monkeypatch, tmp_path):
     """Low-level wire tests use real per-directory records for simulated endpoints."""
-    from xunwen.cards.schema import EgressAckBody
-    from xunwen.config import Settings
-    from xunwen.db import Store
-    from xunwen.guides import GuideService
-    from xunwen.migrate import migrate
+    from peruse.cards.schema import EgressAckBody
+    from peruse.config import Settings
+    from peruse.db import Store
+    from peruse.guides import GuideService
+    from peruse.migrate import migrate
     data_dir = tmp_path / 'consent-store'
     migrate(Settings(data_dir=data_dir))
     original = ProviderAdapter.__init__
@@ -64,8 +64,8 @@ def provision(adapter, provider, variant=None, secret=TEST_TOKEN):
     ],
 )
 def test_provider_wire_parameters(monkeypatch, provider, variant, model, thinking, host, fields, json_mode):
-    monkeypatch.setenv("XUNWEN_CUSTOM_BASE_URL", "https://example.invalid/v1")
-    monkeypatch.setenv("XUNWEN_CUSTOM_MODELS", "local-test-model")
+    monkeypatch.setenv("PERUSE_CUSTOM_BASE_URL", "https://example.invalid/v1")
+    monkeypatch.setenv("PERUSE_CUSTOM_MODELS", "local-test-model")
     captured = []
 
     def upstream(request):
@@ -127,15 +127,15 @@ def test_redirect_region_and_custom_endpoint_binding(monkeypatch):
         return httpx.Response(307, headers={"location": "https://wrong.invalid/v1/chat/completions"})
 
     transport = httpx.MockTransport(upstream)
-    monkeypatch.setenv("XUNWEN_CUSTOM_BASE_URL", "https://first.invalid/v1")
-    monkeypatch.setenv("XUNWEN_CUSTOM_MODELS", "mock")
+    monkeypatch.setenv("PERUSE_CUSTOM_BASE_URL", "https://first.invalid/v1")
+    monkeypatch.setenv("PERUSE_CUSTOM_MODELS", "mock")
     adapter = ProviderAdapter(transport=transport)
     provision(adapter, "custom")
     provision(adapter, "kimi", "cn", "sample-cn-key")
     first = adapter.choose("custom")
     with pytest.raises(Problem, match="PROVIDER_UNAVAILABLE"), adapter.open_deltas(first, PROMPT) as (deltas, _):
         list(deltas)
-    monkeypatch.setenv("XUNWEN_CUSTOM_BASE_URL", "https://second.invalid/v1")
+    monkeypatch.setenv("PERUSE_CUSTOM_BASE_URL", "https://second.invalid/v1")
     replacement = ProviderAdapter(transport=transport)
     for choice in (replacement.choose("custom"), replacement.choose("kimi", "ai")):
         with pytest.raises(Problem, match="PROVIDER_NOT_CONFIGURED"), replacement.open_deltas(choice, PROMPT):
@@ -153,7 +153,7 @@ def test_secret_file_hot_reload_and_write_switch(monkeypatch):
     provision(adapter, "deepseek", secret="rotated-test-token")
     assert adapter.credential(choice)[1] == "rotated-test-token"
     assert "rotated" not in json.dumps(adapter.list())
-    monkeypatch.setenv("XUNWEN_SECRET_WRITE", "false")
+    monkeypatch.setenv("PERUSE_SECRET_WRITE", "false")
     readonly = ProviderAdapter()
     with pytest.raises(Problem, match="SECRET_WRITE_DISABLED"):
         provision(readonly, "deepseek")
@@ -165,13 +165,13 @@ def test_secret_file_hot_reload_and_write_switch(monkeypatch):
 
 @pytest.mark.parametrize(("model", "thinking"), [("deepseek-flash", False), ("deepseek-v4-pro", True)])
 def test_live_deepseek_only_when_explicitly_authorized(model, thinking):
-    if os.getenv("XUNWEN_LIVE_LLM") != "1":
+    if os.getenv("PERUSE_LIVE_LLM") != "1":
         pytest.skip("Live Provider calls disabled")
-    filename = os.getenv("XUNWEN_LIVE_SECRETS_FILE")
+    filename = os.getenv("PERUSE_LIVE_SECRETS_FILE")
     if not filename:
         pytest.skip("No separate authorized test credential file")
     path = Path(filename).expanduser().resolve()
-    if path == (Path.home() / ".config/xunwen/secrets.env").resolve():
+    if path == (Path.home() / ".config/peruse/secrets.env").resolve():
         pytest.fail("Use a separate file containing an authorized test credential")
     adapter = ProviderAdapter(secrets=Secrets(path))
     choice = adapter.choose("deepseek", model=model, thinking=thinking)
@@ -186,7 +186,7 @@ def test_live_deepseek_only_when_explicitly_authorized(model, thinking):
 ])
 def test_stream_timeout_policy(monkeypatch, thinking, interval, count, error):
     from types import SimpleNamespace
-    import xunwen.providers as providers
+    import peruse.providers as providers
 
     clock = [0.0]
     monkeypatch.setattr(providers, "time", SimpleNamespace(monotonic=lambda: clock[0]))
@@ -217,13 +217,13 @@ def test_stream_timeout_policy(monkeypatch, thinking, interval, count, error):
 
 
 def test_stream_timeout_settings(monkeypatch):
-    monkeypatch.setenv("XUNWEN_STREAM_IDLE_TIMEOUT", "12")
-    monkeypatch.setenv("XUNWEN_STREAM_TOTAL_TIMEOUT", "33")
-    monkeypatch.setenv("XUNWEN_THINKING_TOTAL_TIMEOUT", "77")
+    monkeypatch.setenv("PERUSE_STREAM_IDLE_TIMEOUT", "12")
+    monkeypatch.setenv("PERUSE_STREAM_TOTAL_TIMEOUT", "33")
+    monkeypatch.setenv("PERUSE_THINKING_TOTAL_TIMEOUT", "77")
     adapter = ProviderAdapter()
     assert (adapter.idle_timeout, adapter.standard_timeout, adapter.thinking_timeout) == (12, 33, 77)
-    monkeypatch.setenv("XUNWEN_STREAM_IDLE_TIMEOUT", "nan")
-    with pytest.raises(ValueError, match="XUNWEN_STREAM_IDLE_TIMEOUT"):
+    monkeypatch.setenv("PERUSE_STREAM_IDLE_TIMEOUT", "nan")
+    with pytest.raises(ValueError, match="PERUSE_STREAM_IDLE_TIMEOUT"):
         ProviderAdapter()
 
 
@@ -249,7 +249,7 @@ def test_reasoning_budget_and_truncated_output():
 
 def test_thinking_total_deadline_with_continuous_stream(monkeypatch):
     from types import SimpleNamespace
-    import xunwen.providers as providers
+    import peruse.providers as providers
     clock = [0.0]
     monkeypatch.setattr(providers, 'time', SimpleNamespace(monotonic=lambda: clock[0]))
     class SlowStream(httpx.SyncByteStream):

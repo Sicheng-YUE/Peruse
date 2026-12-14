@@ -28,9 +28,9 @@ class GuideService:
         self.generator = GuideGenerator(self.store, adapter)
         # generate_mode is deprecated in v0.2 and intentionally ignored when set.
         fields = {
-            name: os.environ[f"XUNWEN_DEFAULT_{name.upper()}"]
+            name: os.environ[f"PERUSE_DEFAULT_{name.upper()}"]
             for name in ("provider", "variant", "model", "lang", "bilingual")
-            if f"XUNWEN_DEFAULT_{name.upper()}" in os.environ
+            if f"PERUSE_DEFAULT_{name.upper()}" in os.environ
         }
         choice = adapter.choose(fields.get("provider", "deepseek"), fields.get("variant"), fields.get("model"))
         fields.update(provider=choice.provider, variant=choice.variant, model=choice.model, thinking=choice.thinking)

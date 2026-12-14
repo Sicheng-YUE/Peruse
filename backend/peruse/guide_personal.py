@@ -64,7 +64,7 @@ def similar_papers(doc, profile):
         return []
     query = tokens(" ".join([doc.metadata.title or "", doc.metadata.abstract or ""] +
                             [v for values in profile["summary"].values() for v in values]))
-    root = Path(os.environ.get("XUNWEN_PAPERLIBRARY_DIR", "~/PaperLibrary")).expanduser()
+    root = Path(os.environ.get("PERUSE_PAPERLIBRARY_DIR", "~/PaperLibrary")).expanduser()
     matches = []
     try:
         with open_directory(root) as root_fd, open_directory("papers", root_fd) as papers_fd:

@@ -10,14 +10,14 @@ from fastapi.testclient import TestClient
 
 from test_imports import decode_events, pdf_bytes
 from test_providers import TEST_TOKEN, choice_delta, sse
-from xunwen.api import create_app
-from xunwen.arxiv import Arxiv
-from xunwen.config import Settings
-from xunwen.guide_generation import CLASSIFICATION_OPENING_CHARS, classification_prefix, paper_prefix
-from xunwen.migrate import migrate
-from xunwen.providers import ProviderAdapter
-from xunwen.schema import Metadata, NormalizedPaperDoc, PaperBlock, Problem, ViewerAsset
-from xunwen.worker import Worker
+from peruse.api import create_app
+from peruse.arxiv import Arxiv
+from peruse.config import Settings
+from peruse.guide_generation import CLASSIFICATION_OPENING_CHARS, classification_prefix, paper_prefix
+from peruse.migrate import migrate
+from peruse.providers import ProviderAdapter
+from peruse.schema import Metadata, NormalizedPaperDoc, PaperBlock, Problem, ViewerAsset
+from peruse.worker import Worker
 
 
 def demo_pass(number, template="empirical_med_bio", label="模拟结果"):
@@ -264,7 +264,7 @@ def test_failures_preserve_cache_and_secret_redaction(service, caplog):
     old = client.get(ready_url)
     assert TEST_TOKEN not in old.text
     assert old.json()["result"]["content"]["tldr"]["text"] == "[redacted]"
-    assert TEST_TOKEN.encode() not in (worker.settings.data_dir / "xunwen.sqlite3").read_bytes()
+    assert TEST_TOKEN.encode() not in (worker.settings.data_dir / "peruse.sqlite3").read_bytes()
     before = len(upstream.calls)
     upstream.failures = ["invalid", "invalid", "invalid"]
     failed = enqueue(client, paper, {"thinking": True, "regenerate": True})
@@ -415,8 +415,8 @@ def test_personal_perspectives_share_source_and_library_copy_is_unchanged(servic
         "kind: paper\ntitle: Signal study\ntags: [signal, method]\n", encoding="utf-8")
     copied = tmp_path / "library-copy"
     subprocess.run(["cp", "-a", str(original), str(copied)], check=True)
-    monkeypatch.setenv("XUNWEN_PAPERLIBRARY_DIR", str(copied))
-    monkeypatch.setenv('XUNWEN_PAPERLIBRARY_ENABLED', 'true')
+    monkeypatch.setenv("PERUSE_PAPERLIBRARY_DIR", str(copied))
+    monkeypatch.setenv('PERUSE_PAPERLIBRARY_ENABLED', 'true')
 
     def inventory():
         return {str(path.relative_to(copied)): (hashlib.sha256(path.read_bytes()).hexdigest(), path.stat().st_mtime_ns)
@@ -504,7 +504,7 @@ def test_generated_guides_do_not_persist_internal_prefix_budget(service):
     assert client.get(task).json()["status"] == "succeeded"
     result = client.get(paper + "/guides?pass=1").json()["result"]
     assert "_prefix_budget" not in result
-    with sqlite3.connect(worker.settings.data_dir / "xunwen.sqlite3") as connection:
+    with sqlite3.connect(worker.settings.data_dir / "peruse.sqlite3") as connection:
         stored = connection.execute("select result from f2_guides").fetchall()
     assert stored and all("_prefix_budget" not in row[0] for row in stored)
 
@@ -544,8 +544,8 @@ def install_personal_upstream(adapter, upstream):
 
 def test_personal_language_isolation(service, tmp_path, monkeypatch):
     client, worker, upstream, paper, adapter = service
-    monkeypatch.setenv("XUNWEN_PAPERLIBRARY_DIR", str(tmp_path / "missing"))
-    monkeypatch.setenv('XUNWEN_PAPERLIBRARY_ENABLED', 'true')
+    monkeypatch.setenv("PERUSE_PAPERLIBRARY_DIR", str(tmp_path / "missing"))
+    monkeypatch.setenv('PERUSE_PAPERLIBRARY_ENABLED', 'true')
     personal_calls = install_personal_upstream(adapter, upstream)
     enable(client)
     client.put(paper + "/template", json={"template": "cs_ai"})
@@ -568,8 +568,8 @@ def test_personal_language_isolation(service, tmp_path, monkeypatch):
 
 def test_source_section_regeneration_preserves_personal(service, tmp_path, monkeypatch):
     client, worker, upstream, paper, adapter = service
-    monkeypatch.setenv("XUNWEN_PAPERLIBRARY_DIR", str(tmp_path / "missing"))
-    monkeypatch.setenv('XUNWEN_PAPERLIBRARY_ENABLED', 'true')
+    monkeypatch.setenv("PERUSE_PAPERLIBRARY_DIR", str(tmp_path / "missing"))
+    monkeypatch.setenv('PERUSE_PAPERLIBRARY_ENABLED', 'true')
     personal_calls = install_personal_upstream(adapter, upstream)
     enable(client)
     client.put(paper + "/template", json={"template": "cs_ai"})
@@ -589,7 +589,7 @@ def test_source_section_regeneration_preserves_personal(service, tmp_path, monke
 
 
 def test_profile_summary_keeps_full_project_brief(service):
-    from xunwen.guide_personal import active_snapshot
+    from peruse.guide_personal import active_snapshot
     client, worker, _, _, _ = service
     brief = "项目" * 1000
     profile = client.post("/api/profiles", json={"name": "A", "current_project_brief": {"value": brief},
@@ -602,7 +602,7 @@ def test_profile_summary_keeps_full_project_brief(service):
 
 
 def test_profile_cache_key_carries_prompt_version():
-    from xunwen.guide_personal import PROFILE_PROMPT_VERSION, profile_key
+    from peruse.guide_personal import PROFILE_PROMPT_VERSION, profile_key
     assert profile_key({"id": "profile", "revision": 3}) == [
         "profile", 3, PROFILE_PROMPT_VERSION,
     ]
@@ -610,7 +610,7 @@ def test_profile_cache_key_carries_prompt_version():
 
 
 def test_hidden_paperlibrary_source_suppresses_similar_papers(service, monkeypatch):
-    import xunwen.guide_personal as personal
+    import peruse.guide_personal as personal
     client, worker, _, paper, _ = service
     profile = client.post("/api/profiles", json={"name": "A"}).json()
     assert client.patch("/api/profiles/" + profile["id"],
@@ -626,14 +626,14 @@ def test_hidden_paperlibrary_source_suppresses_similar_papers(service, monkeypat
 
 def test_library_scan_happens_outside_write_transaction(service, monkeypatch):
     import sqlite3
-    import xunwen.guides as guides
+    import peruse.guides as guides
     client, worker, _, paper, _ = service
     enable(client)
     client.put(paper + "/template", json={"template": "cs_ai"})
     client.post("/api/profiles", json={"name": "A", "interest_topics": [{"value": "signal"}]})
     called = []
     def scan(doc, profile):
-        with sqlite3.connect(worker.settings.data_dir / "xunwen.sqlite3", timeout=0) as connection:
+        with sqlite3.connect(worker.settings.data_dir / "peruse.sqlite3", timeout=0) as connection:
             connection.execute("BEGIN IMMEDIATE")
             connection.rollback()
         called.append(profile["id"])
@@ -665,8 +665,8 @@ def test_thinking_classification_and_guide_reserve_reasoning_tokens(service):
 
 def test_thinking_personal_p1_reserves_reasoning_tokens(service, tmp_path, monkeypatch):
     client, worker, upstream, paper, adapter = service
-    monkeypatch.setenv('XUNWEN_PAPERLIBRARY_DIR', str(tmp_path / 'empty-library'))
-    monkeypatch.setenv('XUNWEN_PAPERLIBRARY_ENABLED', 'true')
+    monkeypatch.setenv('PERUSE_PAPERLIBRARY_DIR', str(tmp_path / 'empty-library'))
+    monkeypatch.setenv('PERUSE_PAPERLIBRARY_ENABLED', 'true')
     personal_calls = []
     def mock(request):
         payload = json.loads(request.content)

@@ -46,7 +46,7 @@ const DATA_MIME: Record<string, string> = {
 function pdfjsAssets(): Plugin {
   const root = pdfjsRoot()
   return {
-    name: 'xunwen-pdfjs-assets',
+    name: 'peruse-pdfjs-assets',
     configureServer(server) {
       server.middlewares.use(`/${PDFJS_PUBLIC_PREFIX}/`, (req, res, next) => {
         const rel = decodeURIComponent((req.url ?? '').split('?')[0]).replace(/^\/+/, '')
@@ -79,7 +79,7 @@ function pdfjsAssets(): Plugin {
 function mockFixtureAssets(): Plugin {
   const root = resolve(import.meta.dirname, '../prototype/v02/public/assets')
   return {
-    name: 'xunwen-mock-fixture-assets',
+    name: 'peruse-mock-fixture-assets',
     configureServer(server) {
       server.middlewares.use('/__mock_assets__/', (req, res, next) => {
         const rel = decodeURIComponent((req.url ?? '').split('?')[0]).replace(/^\/+/, '')
@@ -99,13 +99,13 @@ function mockFixtureAssets(): Plugin {
 
 // 开发服务器只绑定 127.0.0.1；/api 代理到本机后端。
 // 端口用环境变量配置（非 VITE_ 前缀，不会暴露到浏览器包里），与后端 docs/spec/api.md 同名：
-//   XUNWEN_PORT      后端 API 端口（默认 8000，与 backend/start.sh 一致）
-//   XUNWEN_DEV_PORT  Vite 开发端口（默认 5173；改了要同步设置后端 XUNWEN_DEV_ORIGIN）
+//   PERUSE_PORT      后端 API 端口（默认 8000，与 backend/start.sh 一致）
+//   PERUSE_DEV_PORT  Vite 开发端口（默认 5173；改了要同步设置后端 PERUSE_DEV_ORIGIN）
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), 'XUNWEN_')
+  const env = loadEnv(mode, process.cwd(), 'PERUSE_')
   const apiHost = '127.0.0.1'
-  const apiPort = Number(process.env.XUNWEN_PORT || env.XUNWEN_PORT || 8000)
-  const devPort = Number(process.env.XUNWEN_DEV_PORT || env.XUNWEN_DEV_PORT || 5173)
+  const apiPort = Number(process.env.PERUSE_PORT || env.PERUSE_PORT || 8000)
+  const devPort = Number(process.env.PERUSE_DEV_PORT || env.PERUSE_DEV_PORT || 5173)
   const apiTarget = `http://${apiHost}:${apiPort}`
 
   return {

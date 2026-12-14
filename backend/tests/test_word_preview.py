@@ -2,9 +2,9 @@ from docx import Document
 from docx.oxml import parse_xml
 import pytest
 
-from xunwen.config import Settings
-from xunwen.parsing import DoclingParser, convert_word
-from xunwen.schema import Metadata
+from peruse.config import Settings
+from peruse.parsing import DoclingParser, convert_word
+from peruse.schema import Metadata
 
 
 def test_word_coordinates_are_from_rendered_preview(tmp_path):

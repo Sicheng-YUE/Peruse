@@ -20,14 +20,14 @@
 - 手写条目默认置顶；置顶条目要先取消置顶才能删除。改外部条目的文字后它变成手写条目并置顶（与后端规则一致）。
 - 来源按钮一键隐藏某个来源：条目仍显示（划线芯片 + “已随来源隐藏”），但不参与生成，随时可恢复。
 - 合并审阅：`add` 默认勾选；`replace` 需要明确勾选并显示原值 → 新值；`skip`（重复 / 受保护）禁止勾选并说明原因；单值字段同时最多选一项。
-- PaperLibrary 目录由后端环境变量 `XUNWEN_PAPERLIBRARY_DIR` 配置，前端不传路径；目录不存在或不可读时显示 `PAPERLIBRARY_DIR_MISSING` 提示，目录存在但索引/入口缺失时显示 `PAPERLIBRARY_UNAVAILABLE` 提示，页面照常可用。
+- PaperLibrary 目录由后端环境变量 `PERUSE_PAPERLIBRARY_DIR` 配置，前端不传路径；目录不存在或不可读时显示 `PAPERLIBRARY_DIR_MISSING` 提示，目录存在但索引/入口缺失时显示 `PAPERLIBRARY_UNAVAILABLE` 提示，页面照常可用。
 - 本阶段不接导览生成。
 
 ## Mock 演示错误态（`pnpm dev:mock`）
 
 - 自然语言描述含「模型失败」→ `PROFILE_MODEL_FAILED`；含「未配置」→ `PROFILE_MODEL_UNAVAILABLE`
 - 上传文件名含 `broken` → `PARSE_FAILED`；非 .pdf/.docx/.md → 本地预检拦截
-- 控制台执行 `localStorage.setItem('xunwen.mock.paperLibrary.v1', 'missing')` 后刷新 → PaperLibrary 目录缺失（`PAPERLIBRARY_DIR_MISSING`）；
+- 控制台执行 `localStorage.setItem('peruse.mock.paperLibrary.v1', 'missing')` 后刷新 → PaperLibrary 目录缺失（`PAPERLIBRARY_DIR_MISSING`）；
   设为 `no-start-here` → 普通同步可用、深度提炼报 `PAPERLIBRARY_UNAVAILABLE`；
   设为 `no-notes` → 深度提炼返回空关注维度，并用批次 `notice` 说明未找到任何可读取的 `notes.md`
 - 档案「探索：LLM Agent 评测」的阅读级别来自简历且未置顶，用自然语言描述导入可看到 `replace` 候选

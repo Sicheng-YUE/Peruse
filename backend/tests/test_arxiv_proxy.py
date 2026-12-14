@@ -5,8 +5,8 @@ from threading import Thread
 import httpx
 import pytest
 
-from xunwen.arxiv import Arxiv, sanitized_proxy
-from xunwen.schema import Problem
+from peruse.arxiv import Arxiv, sanitized_proxy
+from peruse.schema import Problem
 
 
 def configure_proxy(monkeypatch, proxy):
@@ -68,7 +68,7 @@ def test_proxy_configuration_is_reapplied_after_official_redirect(tmp_path, monk
         return httpx.Response(200, content=b"response")
 
     client_type = httpx.Client
-    monkeypatch.setattr("xunwen.arxiv.httpx.Client", lambda **options: client_type(
+    monkeypatch.setattr("peruse.arxiv.httpx.Client", lambda **options: client_type(
         **(options | {"transport": httpx.MockTransport(upstream)})
     ))
     arxiv = Arxiv(tmp_path)

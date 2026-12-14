@@ -31,9 +31,9 @@ def test_finish_write_failure_restarts_worker_without_stopping_api(tmp_path):
     log = tmp_path / "backend.log"
     env = {
         **os.environ,
-        "XUNWEN_PYTHON": sys.executable,
-        "XUNWEN_DATA_DIR": str(data),
-        "XUNWEN_PORT": str(port),
+        "PERUSE_PYTHON": sys.executable,
+        "PERUSE_DATA_DIR": str(data),
+        "PERUSE_PORT": str(port),
     }
     with log.open("w") as output, httpx.Client(base_url=f"http://127.0.0.1:{port}", trust_env=False) as client:
         launcher = subprocess.Popen(["bash", str(backend / "start.sh")], env=env,
@@ -46,7 +46,7 @@ def test_finish_write_failure_restarts_worker_without_stopping_api(tmp_path):
                     return False
 
             wait_for(ready)
-            with sqlite3.connect(data / "xunwen.sqlite3") as db:
+            with sqlite3.connect(data / "peruse.sqlite3") as db:
                 db.execute("""
                     CREATE TRIGGER fail_finish BEFORE UPDATE OF status ON tasks
                     WHEN NEW.status = 'failed'
@@ -77,12 +77,12 @@ def test_docling_timeout_reaps_process_and_following_task_succeeds(tmp_path, mon
     import pytest
     from fastapi.testclient import TestClient
 
-    from xunwen.api import create_app
-    from xunwen.arxiv import Arxiv
-    from xunwen.config import Settings
-    from xunwen.migrate import migrate
-    from xunwen.parse_process import WatchedDoclingParser
-    from xunwen.worker import Worker
+    from peruse.api import create_app
+    from peruse.arxiv import Arxiv
+    from peruse.config import Settings
+    from peruse.migrate import migrate
+    from peruse.parse_process import WatchedDoclingParser
+    from peruse.worker import Worker
 
     # sitecustomize is imported by the child interpreter before the real
     # parser entry point, so the test exercises process termination itself.
@@ -94,8 +94,8 @@ def test_docling_timeout_reaps_process_and_following_task_succeeds(tmp_path, mon
 import os
 import time
 from pathlib import Path
-from xunwen.parsing import DoclingParser
-from xunwen.schema import NormalizedPaperDoc, ViewerAsset
+from peruse.parsing import DoclingParser
+from peruse.schema import NormalizedPaperDoc, ViewerAsset
 
 def parse(self, paper_id, source, original, viewer, metadata):
     if metadata.title == "hang":

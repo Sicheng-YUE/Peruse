@@ -1,12 +1,12 @@
 import io
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
-from xunwen.api import create_app
-from xunwen.arxiv import Arxiv
-from xunwen.config import Settings
-from xunwen.migrate import migrate
-from xunwen.schema import NormalizedPaperDoc, PaperBlock, ViewerAsset
-from xunwen.worker import Worker
+from peruse.api import create_app
+from peruse.arxiv import Arxiv
+from peruse.config import Settings
+from peruse.migrate import migrate
+from peruse.schema import NormalizedPaperDoc, PaperBlock, ViewerAsset
+from peruse.worker import Worker
 
 
 def test_reading_shelf_conflicts_and_beacon(tmp_path):
@@ -37,4 +37,4 @@ def test_reading_shelf_conflicts_and_beacon(tmp_path):
         shelf = client.get(f'/api/papers/{paper}').json()['shelf']
         assert shelf['progress'] == 1 and shelf['resume']['block_id'] == 'b'
         assert shelf['cover_url'] and client.get(shelf['cover_url']).status_code == 200
-        assert client.get('/api/health').json()['app'] == 'xunwen'
+        assert client.get('/api/health').json()['app'] == 'peruse'

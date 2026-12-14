@@ -3,8 +3,8 @@ set -euo pipefail
 
 backend_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd -- "$backend_dir"
-if [[ -n "${XUNWEN_PYTHON:-}" ]]; then
-    python_bin="$XUNWEN_PYTHON"
+if [[ -n "${PERUSE_PYTHON:-}" ]]; then
+    python_bin="$PERUSE_PYTHON"
 elif [[ -x "$backend_dir/.venv/bin/python" ]]; then
     python_bin="$backend_dir/.venv/bin/python"
 else
@@ -31,7 +31,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 0' INT TERM
 
-"$python_bin" -m xunwen.migrate
+"$python_bin" -m peruse.migrate
 supervise_worker() (
     worker_pid=
     stop_worker() {
@@ -43,7 +43,7 @@ supervise_worker() (
     }
     trap stop_worker INT TERM
     while true; do
-        "$python_bin" -m xunwen.worker &
+        "$python_bin" -m peruse.worker &
         worker_pid=$!
         status=0
         wait "$worker_pid" || status=$?
@@ -54,7 +54,7 @@ supervise_worker() (
 )
 supervise_worker &
 supervisor_pid=$!
-"$python_bin" -m uvicorn xunwen.api:application --factory --host 127.0.0.1 \
-    --port "${XUNWEN_PORT:-8000}" --no-proxy-headers &
+"$python_bin" -m uvicorn peruse.api:application --factory --host 127.0.0.1 \
+    --port "${PERUSE_PORT:-8000}" --no-proxy-headers &
 api_pid=$!
 wait "$api_pid"

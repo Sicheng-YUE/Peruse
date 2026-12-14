@@ -4,7 +4,7 @@
 ;(function () {
   var appearance = 'system'
   try {
-    var raw = window.localStorage.getItem('xunwen.theme.v2') || window.localStorage.getItem('xunwen.theme.v1')
+    var raw = window.localStorage.getItem('peruse.theme.v2') || window.localStorage.getItem('peruse.theme.v1')
     if (raw) {
       var p = JSON.parse(raw)
       if (p && (p.appearance === 'light' || p.appearance === 'dark' || p.appearance === 'system')) {

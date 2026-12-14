@@ -40,7 +40,7 @@ export function ShelfMarginalia({
     <>
       <aside className="xw-margin-rail xw-margin-left" aria-hidden="true">
         <div className="xw-margin-line" />
-        <div className="xw-margin-vertical">EX LIBRIS · 循文藏书阁</div>
+        <div className="xw-margin-vertical">EX LIBRIS · Peruse 藏书阁</div>
         <button
           type="button"
           className={`xw-margin-seal${stamped ? ' is-stamped' : ''}`}

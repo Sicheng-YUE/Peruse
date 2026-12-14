@@ -10,16 +10,16 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
-from xunwen.api import create_app
-from xunwen.arxiv import Arxiv
-from xunwen.cards.prompts import PROMPT_VERSION
-from xunwen.cards.schema import CARD_SCHEMA
-from xunwen.cards.store import CardResultRow, CardRunRow
-from xunwen.config import Settings
-from xunwen.db import TaskRow, now
-from xunwen.migrate import migrate, make_engine
-from xunwen.schema import NormalizedPaperDoc, PaperBlock, ViewerAsset
-from xunwen.worker import Worker
+from peruse.api import create_app
+from peruse.arxiv import Arxiv
+from peruse.cards.prompts import PROMPT_VERSION
+from peruse.cards.schema import CARD_SCHEMA
+from peruse.cards.store import CardResultRow, CardRunRow
+from peruse.config import Settings
+from peruse.db import TaskRow, now
+from peruse.migrate import migrate, make_engine
+from peruse.schema import NormalizedPaperDoc, PaperBlock, ViewerAsset
+from peruse.worker import Worker
 
 
 def test_single_migration_head_and_upgrade_from_m2(tmp_path):
@@ -77,10 +77,10 @@ def test_reading_bounds_and_source_card_counts(tmp_path):
 
 
 def test_launcher_with_broken_proxy_and_instance_reuse(tmp_path, monkeypatch):
-    from xunwen import launcher
+    from peruse import launcher
     monkeypatch.setenv('XDG_STATE_HOME', str(tmp_path / 'state'))
-    monkeypatch.setenv('XUNWEN_DATA_DIR', str(tmp_path / 'data'))
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(tmp_path / 'no-secrets'))
+    monkeypatch.setenv('PERUSE_DATA_DIR', str(tmp_path / 'data'))
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(tmp_path / 'no-secrets'))
     for name in ('http_proxy', 'HTTP_PROXY', 'https_proxy', 'HTTPS_PROXY'):
         monkeypatch.setenv(name, 'http://127.0.0.1:1')
     monkeypatch.delenv('no_proxy', raising=False)
@@ -91,16 +91,16 @@ def test_launcher_with_broken_proxy_and_instance_reuse(tmp_path, monkeypatch):
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0)); port = sock.getsockname()[1]
     assert port not in launcher.SKIP
-    path = tmp_path / 'state' / 'xunwen' / 'instance.json'
+    path = tmp_path / 'state' / 'peruse' / 'instance.json'
     try:
-        monkeypatch.setattr(sys, 'argv', ['xunwen', '--port', str(port), '--no-browser'])
+        monkeypatch.setattr(sys, 'argv', ['peruse', '--port', str(port), '--no-browser'])
         launcher.main()
         first = json.loads(path.read_text())
         assert launcher.health(first['port'])['instance_id'] == first['instance_id']
         launcher.main()
         assert json.loads(path.read_text()) == first
         assert path.stat().st_mode & 0o777 == 0o600
-        monkeypatch.setattr(sys, 'argv', ['xunwen', 'stop'])
+        monkeypatch.setattr(sys, 'argv', ['peruse', 'stop'])
         launcher.main()
         assert not path.exists()
     finally:
@@ -114,11 +114,11 @@ def test_launcher_with_broken_proxy_and_instance_reuse(tmp_path, monkeypatch):
 def test_launcher_sets_worker_cutoff_before_api_start(tmp_path, monkeypatch):
     from unittest.mock import Mock
     import uvicorn
-    import xunwen.db as db
-    import xunwen.launcher as launcher
-    import xunwen.migrate as migrations
+    import peruse.db as db
+    import peruse.launcher as launcher
+    import peruse.migrate as migrations
 
-    monkeypatch.setenv('XUNWEN_DATA_DIR', str(tmp_path))
+    monkeypatch.setenv('PERUSE_DATA_DIR', str(tmp_path))
     monkeypatch.setattr(migrations, 'migrate', lambda _settings: None)
     marker = '2026-12-12T00:00:00.123456Z'
     monkeypatch.setattr(db, 'now', lambda: marker)
@@ -128,8 +128,8 @@ def test_launcher_sets_worker_cutoff_before_api_start(tmp_path, monkeypatch):
     monkeypatch.setattr(launcher.subprocess, 'Popen', spawn)
     monkeypatch.setattr(uvicorn, 'run', run_server)
     launcher.serve(18347, 'isolated-fixture-instance')
-    assert spawn.call_args.kwargs['env']['XUNWEN_WORKER_STARTUP_CUTOFF'] == marker
-    assert spawn.call_args.args[0][-1] == 'xunwen.worker'
+    assert spawn.call_args.kwargs['env']['PERUSE_WORKER_STARTUP_CUTOFF'] == marker
+    assert spawn.call_args.args[0][-1] == 'peruse.worker'
     assert run_server.call_count == 1
     child.terminate.assert_called_once()
     child.wait.assert_called_once()

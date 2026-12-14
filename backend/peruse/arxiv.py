@@ -25,7 +25,7 @@ REQUEST_INTERVAL = 3
 RATE_LIMIT_BACKOFF = (3, 6)
 MAX_RETRY_AFTER = 30
 ATOM = "{http://www.w3.org/2005/Atom}"
-USER_AGENT = "Xunwen/0.3 (local academic paper reader; arXiv import)"
+USER_AGENT = "Peruse/0.3 (local academic paper reader; arXiv import)"
 
 
 def normalize_identifier(value: str) -> str:

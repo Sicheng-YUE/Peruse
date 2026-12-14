@@ -171,11 +171,11 @@ def create_app(settings: Settings, provider_adapter: ProviderAdapter | None = No
     app = FastAPI(lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json",
                   redoc_url=None, swagger_ui_oauth2_redirect_url=None, redirect_slashes=False)
     app.state.provider_adapter = adapter
-    instance_id = os.environ.get("XUNWEN_INSTANCE_ID", uuid4().hex)
+    instance_id = os.environ.get("PERUSE_INSTANCE_ID", uuid4().hex)
     from .db import now
     started_at = now()
     try:
-        app_version = package_version("xunwen-backend")
+        app_version = package_version("peruse-backend")
     except PackageNotFoundError:
         app_version = "0.3.0"
 
@@ -186,7 +186,7 @@ def create_app(settings: Settings, provider_adapter: ProviderAdapter | None = No
 
     @app.get("/api/health")
     def health():
-        return {"app": "xunwen", "version": app_version, "instance_id": instance_id, "started_at": started_at}
+        return {"app": "peruse", "version": app_version, "instance_id": instance_id, "started_at": started_at}
 
     from .reading import ReadingStatePatch, get as get_reading, put as put_reading
 

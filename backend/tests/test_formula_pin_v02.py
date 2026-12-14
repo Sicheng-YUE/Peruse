@@ -1,7 +1,7 @@
 import hashlib
 import pytest
 import huggingface_hub
-from xunwen import parsing
+from peruse import parsing
 
 
 def test_formula_snapshot_is_local_pinned_and_verified(tmp_path, monkeypatch):
@@ -59,7 +59,7 @@ def test_formula_model_rejects_unverified_engines(tmp_path, monkeypatch):
     # Simulate auto-selection choosing MLX (Apple Silicon) or vLLM (CUDA): the
     # SHA-256 check lives only on the Transformers path, so both must be refused.
     for engine in (VlmEngineType.MLX, VlmEngineType.VLLM):
-        monkeypatch.setattr(AutoInlineVlmEngine,'_xunwen_original_select_engine',lambda self, engine=engine: engine)
+        monkeypatch.setattr(AutoInlineVlmEngine,'_peruse_original_select_engine',lambda self, engine=engine: engine)
         with pytest.raises(parsing.FormulaModelUnavailable):
             CodeFormulaVlmModel(enabled=True,enable_remote_services=False,artifacts_path=None,
                 options=options.code_formula_options,accelerator_options=AcceleratorOptions())

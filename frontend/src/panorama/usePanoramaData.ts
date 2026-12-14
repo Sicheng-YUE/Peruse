@@ -154,7 +154,7 @@ export type StreamPreviewNormalization =
 // 局部 ref 会在失败/取消后丢失并再次自动 POST（产生多余真实模型调用）。按论文+文档版本+画像版本
 // 记在 sessionStorage（同一浏览器会话内有效），一旦自动尝试过就不再自动重试；
 // 用户显式 retryCard 仍会直接提交，profile/doc 变化则使用新键。
-const AUTO_RELEVANCE_ATTEMPT_PREFIX = 'xunwen:auto-relevance-attempt:'
+const AUTO_RELEVANCE_ATTEMPT_PREFIX = 'peruse:auto-relevance-attempt:'
 
 function autoRelevanceAttemptKey(paperId: string, docVersion: string, profileKey: string | null): string {
   return `${AUTO_RELEVANCE_ATTEMPT_PREFIX}${paperId}:${docVersion}:${profileKey ?? 'none'}`

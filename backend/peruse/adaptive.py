@@ -1,4 +1,4 @@
-"""Adaptive visual workbench planner & grounded widget generator for 循文 2.1.
+"""Adaptive visual workbench planner & grounded widget generator for Peruse 2.1.
 
 Provides two-level adaptivity:
 1. Paper-level routing: inspects static structural fingerprints + existing cards
@@ -925,7 +925,7 @@ def _build_ai_prompt(doc: dict[str, Any], structure: dict[str, Any], cards_map: 
     ]
 
     sys_msg = (
-        "你是『循文 2.1』的自适应论文可视化规划师。你的读者既有刚入门的小白，也有想深挖原理的研究者。"
+        "你是『Peruse 2.1』的自适应论文可视化规划师。你的读者既有刚入门的小白，也有想深挖原理的研究者。"
         "你必须用通俗生动、像朋友面对面讲解一样的中文（可适度用生活类比），把论文最核心的逻辑、公式、数据落差和避坑点"
         "装进结构化 JSON 里。\n"
         "严格铁律：\n"
@@ -1379,7 +1379,7 @@ class AdaptiveService:
             return {}, {}
 
         sys_msg = (
-            "你是『循文』中文论文图解与表格讲解专家。请把下方论文里的每一张图和每一张表，"
+            "你是『Peruse』中文论文图解与表格讲解专家。请把下方论文里的每一张图和每一张表，"
             "全部用通俗易懂、零英文生硬翻译腔的中文讲清楚，让小白 3 秒看懂图/表在表达什么，同时给出研究者关注的核心看点。\n"
             "只输出合法 JSON 对象，格式：\n"
             '{"figure_lenses": {"<figure_id>": {"title_zh": "简洁中文图题", "beginner_takeaway": "一句话大白话说明这张图展示了什么结论", "what_to_look_for": ["看图重点1", "看图重点2"], "deep_note": "深入一层解读或隐藏规律"}}, '
@@ -1437,7 +1437,7 @@ class AdaptiveService:
         # Split into batches of 18 sections and run in parallel
         batches = [sec_items[i : i + 18] for i in range(0, len(sec_items), 18)]
         sys_msg = (
-            "你是『循文』中文论文精读导师。请为下方提供的**每一个** section_id 都生成中文导读（一个都不要漏！），"
+            "你是『Peruse』中文论文精读导师。请为下方提供的**每一个** section_id 都生成中文导读（一个都不要漏！），"
             "确保所有输出均为自然流畅的中文，绝不要直接粘贴大段英文原文。\n"
             "只输出合法 JSON 对象，格式：\n"
             '{"section_lenses": {"<section_id>": {"beginner_takeaway": "45字以内大白话讲清这一节干了什么", "deep_insight": "70字以内深入原理、设计意图或阅读关注点", "key_terms": [{"term": "术语", "plain": "一句话白话"}]}}}'
@@ -1511,7 +1511,7 @@ class AdaptiveService:
             }
 
         sys_msg = (
-            "你是『循文』一对一论文精读教练。读者正在看下方这一段（或这张图/表），请用极简、通俗、有洞察力的纯中文解释清楚：\n"
+            "你是『Peruse』一对一论文精读教练。读者正在看下方这一段（或这张图/表），请用极简、通俗、有洞察力的纯中文解释清楚：\n"
             "1. 绝不要复制大段英文原文，全部消化成自然中文。\n"
             "2. 所有提到的数字必须来自给定文本，不可编造。\n"
             "只输出合法 JSON 对象："

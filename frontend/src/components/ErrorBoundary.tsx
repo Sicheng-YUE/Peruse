@@ -19,7 +19,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
-    console.error('[循文] 界面渲染出错：', error, info.componentStack)
+    console.error('[Peruse] 界面渲染出错：', error, info.componentStack)
   }
 
   render() {

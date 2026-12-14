@@ -70,7 +70,7 @@ def now() -> str:
 def make_engine(root: Path):
     root.mkdir(parents=True, exist_ok=True)
     engine = create_engine(
-        URL.create("sqlite", database=str(root / "xunwen.sqlite3")),
+        URL.create("sqlite", database=str(root / "peruse.sqlite3")),
         connect_args={"timeout": 10},
     )
 

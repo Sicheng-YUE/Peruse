@@ -1,6 +1,6 @@
 {
-  "name": "循文 · Xunwen",
-  "short_name": "循文",
+  "name": "Peruse · 循文",
+  "short_name": "Peruse",
   "description": "面向学术研究者的本地论文精读与自适应视觉工作台",
   "start_url": "/",
   "display": "standalone",

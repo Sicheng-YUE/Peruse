@@ -1,12 +1,12 @@
 {
-  "name": "xunwen-desktop",
+  "name": "peruse-desktop",
   "version": "2.2.0",
-  "description": "循文 · Xunwen 跨平台桌面客户端壳（Electron + 本地 Python 后端自管理）",
+  "description": "Peruse · 循文 跨平台桌面客户端壳（Electron + 本地 Python 后端自管理）",
   "private": true,
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "start:dev": "XUNWEN_DESKTOP_DEV=1 electron ."
+    "start:dev": "PERUSE_DESKTOP_DEV=1 electron ."
   },
   "devDependencies": {
     "electron": "^35.0.0"

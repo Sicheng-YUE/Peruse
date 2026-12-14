@@ -6,14 +6,14 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from xunwen.api import create_app
-from xunwen.config import Settings
-from xunwen.migrate import migrate
-from xunwen.providers import ProviderAdapter
+from peruse.api import create_app
+from peruse.config import Settings
+from peruse.migrate import migrate
+from peruse.providers import ProviderAdapter
 
 
 def test_profile_import_uses_current_default_provider(tmp_path, monkeypatch):
-    monkeypatch.setenv('XUNWEN_DEFAULT_PROVIDER', 'ollama')
+    monkeypatch.setenv('PERUSE_DEFAULT_PROVIDER', 'ollama')
     calls = []
 
     def upstream(request):
@@ -42,7 +42,7 @@ def test_profile_import_uses_current_default_provider(tmp_path, monkeypatch):
 
 
 def test_profile_document_import_fits_the_selected_model_context(tmp_path, monkeypatch):
-    monkeypatch.setenv('XUNWEN_DEFAULT_PROVIDER', 'ollama')
+    monkeypatch.setenv('PERUSE_DEFAULT_PROVIDER', 'ollama')
     calls = []
 
     def upstream(request):
@@ -74,7 +74,7 @@ def test_profile_document_import_fits_the_selected_model_context(tmp_path, monke
 
 
 def test_profile_extract_uses_own_model_and_can_inherit(tmp_path, monkeypatch):
-    monkeypatch.setenv('XUNWEN_DEFAULT_PROVIDER', 'ollama')
+    monkeypatch.setenv('PERUSE_DEFAULT_PROVIDER', 'ollama')
     calls = []
 
     def upstream(request):
@@ -152,7 +152,7 @@ def test_profile_extraction_redacts_secret_from_model_content(tmp_path, caplog):
         assert response.status_code == 200
         assert '[redacted]' in response.text
         assert token not in response.text + caplog.text
-        assert token.encode() not in (settings.data_dir / 'xunwen.sqlite3').read_bytes()
+        assert token.encode() not in (settings.data_dir / 'peruse.sqlite3').read_bytes()
 
 
 def test_profile_extraction_redacts_escaped_secret_after_decoding(tmp_path, caplog):
@@ -177,7 +177,7 @@ def test_profile_extraction_redacts_escaped_secret_after_decoding(tmp_path, capl
         assert response.status_code == 200
         assert '[redacted]' in response.text
         assert token not in response.text + caplog.text
-        database = settings.data_dir / 'xunwen.sqlite3'
+        database = settings.data_dir / 'peruse.sqlite3'
         assert token.encode() not in database.read_bytes()
         with sqlite3.connect(database) as connection:
             stored = connection.execute('select result from profile_candidate_batches').fetchall()
@@ -231,7 +231,7 @@ def test_profile_document_import_preserves_provider_errors_and_redacts(tmp_path,
 
 def test_thinking_profile_budget_accounts_for_reasoning(tmp_path):
     from types import SimpleNamespace
-    from xunwen.profiles.extract import ProviderProfileExtractor
+    from peruse.profiles.extract import ProviderProfileExtractor
     captured = []
     def upstream(request):
         captured.append(json.loads(request.content))
@@ -240,9 +240,9 @@ def test_thinking_profile_budget_accounts_for_reasoning(tmp_path):
     adapter = ProviderAdapter(transport=httpx.MockTransport(upstream))
     adapter.write_secret('deepseek', None, 'profile-test-key')
     choice = adapter.choose('deepseek', model='deepseek-flash', thinking=True)
-    from xunwen.cards.schema import EgressAckBody
-    from xunwen.db import Store
-    from xunwen.guides import GuideService
+    from peruse.cards.schema import EgressAckBody
+    from peruse.db import Store
+    from peruse.guides import GuideService
     settings = Settings(data_dir=tmp_path / 'data')
     migrate(settings)
     consent = GuideService(Store(settings.data_dir), adapter)

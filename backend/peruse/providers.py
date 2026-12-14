@@ -67,7 +67,7 @@ def endpoint(value):
 class Secrets:
     def __init__(self, path: Path):
         if not path.is_absolute():
-            raise ValueError("XUNWEN_SECRETS_FILE must be absolute")
+            raise ValueError("PERUSE_SECRETS_FILE must be absolute")
         self.path = path
 
     def read(self):
@@ -130,21 +130,21 @@ class NoSecrets:
 
 
 def secret_source(data_dir=None):
-    explicit = os.environ.get("XUNWEN_SECRETS_FILE")
-    config_dir = os.environ.get("XUNWEN_CONFIG_DIR")
+    explicit = os.environ.get("PERUSE_SECRETS_FILE")
+    config_dir = os.environ.get("PERUSE_CONFIG_DIR")
     if explicit:
         return Secrets(Path(explicit))
     if config_dir:
         root = Path(config_dir)
         if not root.is_absolute():
-            raise ValueError("XUNWEN_CONFIG_DIR must be absolute")
+            raise ValueError("PERUSE_CONFIG_DIR must be absolute")
         return Secrets(root / "secrets.env")
     from .config import Settings
     selected = Path(data_dir) if data_dir is not None else Settings.from_env().data_dir
-    dev = os.environ.get("XUNWEN_DEV", "").strip().lower() in {"1", "true", "yes", "on"}
-    if dev or selected.resolve() != (Path.home() / ".local/share/xunwen").resolve():
+    dev = os.environ.get("PERUSE_DEV", "").strip().lower() in {"1", "true", "yes", "on"}
+    if dev or selected.resolve() != (Path.home() / ".local/share/peruse").resolve():
         return NoSecrets()
-    return Secrets(Path.home() / ".config/xunwen/secrets.env")
+    return Secrets(Path.home() / ".config/peruse/secrets.env")
 
 
 @dataclass(frozen=True)
@@ -180,14 +180,14 @@ class ProviderAdapter:
         self.egress_locks = None
         self.secrets = secrets
         self.transport = transport
-        self.idle_timeout = timeout_setting("XUNWEN_STREAM_IDLE_TIMEOUT", 60)
-        self.standard_timeout = timeout_setting("XUNWEN_STREAM_TOTAL_TIMEOUT", 300)
-        self.thinking_timeout = timeout_setting("XUNWEN_THINKING_TOTAL_TIMEOUT", 600)
-        self.trust_env = env_flag("XUNWEN_PROVIDER_TRUST_ENV", False)
-        self.secret_write = env_flag("XUNWEN_SECRET_WRITE", True) and not isinstance(secrets, NoSecrets)
+        self.idle_timeout = timeout_setting("PERUSE_STREAM_IDLE_TIMEOUT", 60)
+        self.standard_timeout = timeout_setting("PERUSE_STREAM_TOTAL_TIMEOUT", 300)
+        self.thinking_timeout = timeout_setting("PERUSE_THINKING_TOTAL_TIMEOUT", 600)
+        self.trust_env = env_flag("PERUSE_PROVIDER_TRUST_ENV", False)
+        self.secret_write = env_flag("PERUSE_SECRET_WRITE", True) and not isinstance(secrets, NoSecrets)
         self.table = tomllib.loads(CAPABILITIES.read_text(encoding="utf-8"))
         for provider in ("custom", "ollama"):
-            prefix = f"XUNWEN_{provider.upper()}"
+            prefix = f"PERUSE_{provider.upper()}"
             config = self.table[provider]
             variant = config["variants"]["default"]
             variant["url"] = endpoint(os.getenv(f"{prefix}_BASE_URL", variant.get("url")))
@@ -260,7 +260,7 @@ class ProviderAdapter:
 
     @staticmethod
     def secret_name(provider, variant, url):
-        label = f"XUNWEN_{provider.upper()}_{variant.upper()}_API_KEY"
+        label = f"PERUSE_{provider.upper()}_{variant.upper()}_API_KEY"
         if provider == "custom":
             # Custom URLs are operator-defined and may change across restarts.
             label += "_" + hashlib.sha256(url.encode()).hexdigest()[:24].upper()

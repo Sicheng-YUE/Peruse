@@ -1,4 +1,4 @@
-/** 循文 2.2 · 1.5px 极细单色线性矢量图标，替代彩色系统 Emoji */
+/** Peruse 2.2 · 1.5px 极细单色线性矢量图标，替代彩色系统 Emoji */
 
 export type AdaptiveIconName =
   | 'compass'

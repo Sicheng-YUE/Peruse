@@ -32,14 +32,14 @@ BLUEPRINT_WAIT_SECONDS = 8
 
 
 def _soft_timeout(choice):
-    name = "XUNWEN_CARD_THINKING_SOFT_TIMEOUT" if choice.thinking else "XUNWEN_CARD_SOFT_TIMEOUT"
+    name = "PERUSE_CARD_THINKING_SOFT_TIMEOUT" if choice.thinking else "PERUSE_CARD_SOFT_TIMEOUT"
     return timeout_setting(name, 240 if choice.thinking else 90)
 
 
 def _concurrency():
-    value = int(os.getenv("XUNWEN_CARD_CONCURRENCY", str(DEFAULT_CONCURRENCY)))
+    value = int(os.getenv("PERUSE_CARD_CONCURRENCY", str(DEFAULT_CONCURRENCY)))
     if value < 1:
-        raise ValueError("XUNWEN_CARD_CONCURRENCY must be at least 1")
+        raise ValueError("PERUSE_CARD_CONCURRENCY must be at least 1")
     return value
 
 

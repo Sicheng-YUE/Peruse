@@ -25,7 +25,7 @@ def state_dir():
     root = Path(os.environ.get('XDG_STATE_HOME', Path.home() / '.local/state'))
     if not root.is_absolute():
         raise ValueError('XDG_STATE_HOME 必须是绝对路径')
-    return root / 'xunwen'
+    return root / 'peruse'
 
 
 def health(port):
@@ -43,11 +43,11 @@ def current(path):
         if pid <= 1 or Path(f'/proc/{pid}').stat().st_uid != os.getuid():
             return None
         command = Path(f'/proc/{pid}/cmdline').read_bytes().split(b'\0')
-        if b'xunwen.launcher' not in command or b'_serve' not in command:
+        if b'peruse.launcher' not in command or b'_serve' not in command:
             return None
         os.kill(pid, 0)
         result = health(int(data['port']))
-        return (data, result) if result and result.get('app') == 'xunwen' and result.get('instance_id') == data['instance_id'] else None
+        return (data, result) if result and result.get('app') == 'peruse' and result.get('instance_id') == data['instance_id'] else None
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -75,19 +75,19 @@ def serve(port, instance):
     import uvicorn
     from .migrate import migrate
     from .db import now
-    os.environ['XUNWEN_PORT'] = str(port)
-    os.environ['XUNWEN_INSTANCE_ID'] = instance
+    os.environ['PERUSE_PORT'] = str(port)
+    os.environ['PERUSE_INSTANCE_ID'] = instance
     migrate(Settings.from_env())
     stop_event = threading.Event()
     worker_lock = threading.Lock()
     state = {'worker': None}
 
     def spawn_worker():
-        worker_env = {**os.environ, 'XUNWEN_WORKER_STARTUP_CUTOFF': now()}
+        worker_env = {**os.environ, 'PERUSE_WORKER_STARTUP_CUTOFF': now()}
         kwargs = {'env': worker_env}
         if sys.platform == 'linux':
             kwargs['preexec_fn'] = parent_death
-        return subprocess.Popen([sys.executable, '-m', 'xunwen.worker'], **kwargs)
+        return subprocess.Popen([sys.executable, '-m', 'peruse.worker'], **kwargs)
 
     def supervise_worker():
         backoff = 1.0
@@ -114,7 +114,7 @@ def serve(port, instance):
     watcher = threading.Thread(target=supervise_worker, daemon=True)
     watcher.start()
     try:
-        uvicorn.run('xunwen.api:application', factory=True, host='127.0.0.1', port=port, proxy_headers=False, log_level='warning')
+        uvicorn.run('peruse.api:application', factory=True, host='127.0.0.1', port=port, proxy_headers=False, log_level='warning')
     finally:
         stop_event.set()
         with worker_lock:
@@ -130,11 +130,11 @@ def serve(port, instance):
 
 
 def install_desktop():
-    executable = shutil.which('xunwen') or str(Path(sys.executable).parent / 'xunwen')
+    executable = shutil.which('peruse') or str(Path(sys.executable).parent / 'peruse')
     if not Path(executable).is_file():
-        raise RuntimeError('找不到 xunwen 命令，请先在 backend 目录执行 uv sync --locked')
-    target = Path.home() / '.local/share/applications/xunwen.desktop'
-    icon = Path.home() / '.local/share/icons/hicolor/256x256/apps/xunwen.png'
+        raise RuntimeError('找不到 peruse 命令，请先在 backend 目录执行 uv sync --locked')
+    target = Path.home() / '.local/share/applications/peruse.desktop'
+    icon = Path.home() / '.local/share/icons/hicolor/256x256/apps/peruse.png'
     converter = shutil.which('rsvg-convert') or shutil.which('convert')
     if not converter:
         raise RuntimeError('需要 rsvg-convert 或 ImageMagick convert 生成桌面图标')
@@ -146,14 +146,14 @@ def install_desktop():
     if not icon.is_file():
         raise RuntimeError('桌面图标生成失败')
     escaped = executable.replace('\\', '\\\\').replace('"', '\\"').replace('%', '%%')
-    target.write_text(f'[Desktop Entry]\nType=Application\nName=循文\nExec="{escaped}"\nIcon={icon}\nTerminal=false\nCategories=Office;Education;\n', encoding='utf-8')
+    target.write_text(f'[Desktop Entry]\nType=Application\nName=Peruse\nExec="{escaped}"\nIcon={icon}\nTerminal=false\nCategories=Office;Education;\n', encoding='utf-8')
     print(f'已安装 {target}')
 
 
 def main():
-    parser = argparse.ArgumentParser(prog='xunwen')
+    parser = argparse.ArgumentParser(prog='peruse')
     parser.add_argument('command', nargs='?', choices=['start', 'stop', 'status', 'install-desktop', '_serve'], default='start')
-    parser.add_argument('--port', type=int, default=int(os.environ.get('XUNWEN_PORT', '18780')))
+    parser.add_argument('--port', type=int, default=int(os.environ.get('PERUSE_PORT', '18780')))
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--instance')
     args = parser.parse_args()
@@ -175,7 +175,7 @@ def main():
             if active:
                 print(f"http://127.0.0.1:{active[0]['port']}/ (version {active[1].get('version', 'unknown')})")
             else:
-                print('循文未运行')
+                print('Peruse 未运行')
             return
         if args.command == 'stop':
             if active:
@@ -185,9 +185,9 @@ def main():
                         break
                     time.sleep(.1)
                 else:
-                    raise RuntimeError('等待循文停止超时')
+                    raise RuntimeError('等待 Peruse 停止超时')
             path.unlink(missing_ok=True)
-            print('循文已停止')
+            print('Peruse 已停止')
             return
         if active:
             url = f"http://127.0.0.1:{active[0]['port']}/"
@@ -216,7 +216,7 @@ def main():
         instance = uuid4().hex
         with (directory / 'server.log').open('ab') as log:
             os.fchmod(log.fileno(), 0o600)
-            process = subprocess.Popen([sys.executable, '-m', 'xunwen.launcher', '_serve', '--port', str(selected), '--instance', instance], start_new_session=True, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+            process = subprocess.Popen([sys.executable, '-m', 'peruse.launcher', '_serve', '--port', str(selected), '--instance', instance], start_new_session=True, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
         info = {'pid': process.pid, 'port': selected, 'instance_id': instance}
         descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(descriptor, 'w', encoding='utf-8') as instance_file:
@@ -227,7 +227,7 @@ def main():
                 break
             if process.poll() is not None:
                 path.unlink(missing_ok=True)
-                raise RuntimeError('循文启动失败')
+                raise RuntimeError('Peruse 启动失败')
             time.sleep(.1)
         else:
             process.terminate()
@@ -237,9 +237,9 @@ def main():
                 process.kill()
                 process.wait()
             path.unlink(missing_ok=True)
-            raise RuntimeError('循文健康检查超时')
+            raise RuntimeError('Peruse 健康检查超时')
         url = f'http://127.0.0.1:{selected}/'
-        print(f'循文地址: {url}', flush=True)
+        print(f'Peruse 地址: {url}', flush=True)
         if not args.no_browser:
             open_browser(url)
 

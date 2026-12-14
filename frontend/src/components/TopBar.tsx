@@ -79,7 +79,7 @@ export function TopBar({
             title="点击重温书卷启封动画"
           >
             <span className="xw-mini-seal" aria-hidden="true">循</span>
-            <span>循文</span>
+            <span>Peruse</span>
             <span className="xw-ver-pill">2.2</span>
           </button>
         </div>

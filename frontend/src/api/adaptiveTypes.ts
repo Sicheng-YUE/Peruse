@@ -1,4 +1,4 @@
-/** 循文 2.1 自适应视觉工作台（论文级路由 + 段落级随读变身）类型定义 */
+/** Peruse 2.1 自适应视觉工作台（论文级路由 + 段落级随读变身）类型定义 */
 
 export type PaperArchetypeId =
   | 'math_arch'

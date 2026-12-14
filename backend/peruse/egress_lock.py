@@ -50,7 +50,7 @@ class ActiveStream:
         self.network_socket = None
         self.socket_lock = threading.Lock()
         self.cancelled = threading.Event()
-        self.address = 'xunwen-egress-' + uuid4().hex
+        self.address = 'peruse-egress-' + uuid4().hex
         self.registry = directory / self.address
         self.invalid = directory / ('invalid-' + self.address)
         self.listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
@@ -244,7 +244,7 @@ class EgressLocks:
     @staticmethod
     def interrupt(directory, deadline=None):
         deadline = deadline if deadline is not None else time.monotonic() + LOCK_TIMEOUT
-        entries = [entry for entry in directory.iterdir() if entry.name.startswith('xunwen-egress-')]
+        entries = [entry for entry in directory.iterdir() if entry.name.startswith('peruse-egress-')]
         # Mark every stream first, so timeouts or paused processes cannot publish results.
         for entry in entries:
             if time.monotonic() >= deadline:

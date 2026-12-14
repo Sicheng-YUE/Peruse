@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * 循文 v0.2 设计令牌测试（规格 §5.1 / §5.2 / §10 M3 / §11 Q3）：
+ * Peruse v0.2 设计令牌测试（规格 §5.1 / §5.2 / §10 M3 / §11 Q3）：
  *  - 锁住南科大 VI 标准色与暗色 Q3 语义分离（论文事实=中性浅灰实线，品牌交互=偏黄绿提亮墨绿，天青=仅个人视角）
  *  - 不新增红/绿状态色（tokens.css 不含 --status-error / --status-success）
  *  - 校验亮/暗模式下所有正文与关键前景色的 WCAG AA 对比度 ≥ 4.5:1

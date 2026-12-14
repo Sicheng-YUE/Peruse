@@ -7,8 +7,8 @@ export interface ThemePrefs {
   appearance: Appearance
 }
 
-export const THEME_STORAGE_KEY = 'xunwen.theme.v2'
-export const LEGACY_THEME_STORAGE_KEY = 'xunwen.theme.v1'
+export const THEME_STORAGE_KEY = 'peruse.theme.v2'
+export const LEGACY_THEME_STORAGE_KEY = 'peruse.theme.v1'
 
 /** 规格 §5.1：单套视觉，默认跟随系统亮暗 */
 export const DEFAULT_THEME: ThemePrefs = { appearance: 'system' }

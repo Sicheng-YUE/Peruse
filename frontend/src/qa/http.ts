@@ -91,7 +91,7 @@ export class HttpQaClient implements QaClient {
       const parsed = parseAskSse(type, String(me.data), me.lastEventId ?? '')
       const problems = parsed ? validateAskEvent(parsed.type, parsed.data, taskId) : [`SSE ${type} 的 data 不是合法 JSON`]
       if (!parsed || problems.length) {
-        console.error(`[循文] 问答任务 ${taskId} 的 SSE 事件不符合 docs/spec/api-f3.md：`, problems)
+        console.error(`[Peruse] 问答任务 ${taskId} 的 SSE 事件不符合 docs/spec/api-f3.md：`, problems)
         close()
         const err = invalidResponseError(`/api/tasks/${taskId}/events`, problems)
         if (handlers.onError) handlers.onError(err.apiError)

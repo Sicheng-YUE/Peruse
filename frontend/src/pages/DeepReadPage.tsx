@@ -31,8 +31,8 @@ import { resolveQaModel, useQa } from '../qa/useQa'
 import { jumpToSection } from '../reader/jump'
 import { PdfViewer, type OutlineItem, type PdfViewerHandle, type ViewerReadingPosition } from '../reader/PdfViewer'
 
-const READER_PREFS_KEY = 'xunwen.v2.readerTypography'
-const SPLIT_RATIO_KEY = 'xunwen.v2.splitRatio'
+const READER_PREFS_KEY = 'peruse.v2.readerTypography'
+const SPLIT_RATIO_KEY = 'peruse.v2.splitRatio'
 const DEFAULT_TYPOGRAPHY: ReaderTypographyPrefs = { fontSize: 15.5, sheetWidth: 760, fontFamily: 'serif' }
 
 function loadTypographyPrefs(): ReaderTypographyPrefs {

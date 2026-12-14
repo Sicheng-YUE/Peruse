@@ -1,8 +1,8 @@
 from test_cards import service
-from xunwen.cards.prompts import PROMPT_VERSION
-from xunwen.cards.schema import CARD_SCHEMA
-from xunwen.cards.store import CardResultRow, CardRunRow, selector_for
-from xunwen.db import TaskRow
+from peruse.cards.prompts import PROMPT_VERSION
+from peruse.cards.schema import CARD_SCHEMA
+from peruse.cards.store import CardResultRow, CardRunRow, selector_for
+from peruse.db import TaskRow
 
 
 def add_run(worker, adapter, paper, version, *, key, lang, status, task_id, stamp, selector=None):

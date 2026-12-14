@@ -98,7 +98,7 @@ function VariantRow({ config, provider, variant, testModel }: { config: GuideCon
         </form>
       )}
       {provider.requires_secret && usable && !variant.secret_write_enabled && (
-        <p className="xw-meta text-fg-muted">当前部署不允许在界面录入密钥，请在 ~/.config/xunwen/secrets.env 中配置。</p>
+        <p className="xw-meta text-fg-muted">当前部署不允许在界面录入密钥，请在 ~/.config/peruse/secrets.env 中配置。</p>
       )}
       {saveError && <ErrorNotice compact error={saveError} />}
       {test.kind === 'ok' && (
@@ -150,7 +150,7 @@ function ProviderCard({ config, provider, settings }: { config: GuideConfigValue
             <VariantRow key={v.id} config={config} provider={provider} variant={v} testModel={testModel} />
           ))}
           {visibleVariants.length === 0 && provider.requires_secret && (
-            <p className="xw-meta text-fg-muted">未在本机部署配置中启用，或当前部署禁止在界面录入密钥（请检查部署配置与 ~/.config/xunwen/secrets.env）。</p>
+            <p className="xw-meta text-fg-muted">未在本机部署配置中启用，或当前部署禁止在界面录入密钥（请检查部署配置与 ~/.config/peruse/secrets.env）。</p>
           )}
         </div>
       )}

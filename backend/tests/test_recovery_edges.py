@@ -4,14 +4,14 @@ from unittest.mock import Mock
 
 import pytest
 
-from xunwen import parse_process, parse_recovery, worker as worker_module
-from xunwen.arxiv import Arxiv
-from xunwen.config import Settings
-from xunwen.migrate import migrate
-from xunwen.parse_process import WatchedDoclingParser
-from xunwen.parse_recovery import RecoveryError, process_info, warn_unrecorded_work
-from xunwen.schema import Metadata, Problem
-from xunwen.worker import Worker
+from peruse import parse_process, parse_recovery, worker as worker_module
+from peruse.arxiv import Arxiv
+from peruse.config import Settings
+from peruse.migrate import migrate
+from peruse.parse_process import WatchedDoclingParser
+from peruse.parse_recovery import RecoveryError, process_info, warn_unrecorded_work
+from peruse.schema import Metadata, Problem
+from peruse.worker import Worker
 
 
 @pytest.mark.parametrize('contents', ['', '123 (partial)', '123 (x) R 1 2'])

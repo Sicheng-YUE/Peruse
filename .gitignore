@@ -29,8 +29,8 @@ coverage/
 
 # Local runtime data & user papers
 data/
-.xunwen-data/
-.xunwen-state/
+.peruse-data/
+.peruse-state/
 *.db
 *.db-wal
 *.db-shm

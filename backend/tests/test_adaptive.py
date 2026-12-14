@@ -1,6 +1,6 @@
-"""Tests for 循文 2.1 adaptive visual workbench planner & routing."""
+"""Tests for Peruse 2.1 adaptive visual workbench planner & routing."""
 
-from xunwen.adaptive import _classify_paper, _clean_latex, _route_tabs
+from peruse.adaptive import _classify_paper, _clean_latex, _route_tabs
 
 
 def test_clean_latex_collapses_ocr_spacing():

@@ -1,7 +1,7 @@
 /**
- * 循文 · Xunwen Desktop Shell (Electron)
+ * Peruse · 循文 Desktop Shell (Electron)
  *
- * - 自动检测本机是否已有运行中的循文后端；若无，自动以后台子进程拉起本地 Python FastAPI 服务
+ * - 自动检测本机是否已有运行中的 Peruse 后端；若无，自动以后台子进程拉起本地 Python FastAPI 服务
  * - 退出 App 时自动优雅清理自身拉起的后端进程（不干扰外部已启动的独立服务）
  * - 单实例锁、记忆窗口尺寸位置、原生中文菜单、外部链接交由系统浏览器打开
  */
@@ -18,14 +18,14 @@ const path = require('node:path')
 const REPO_ROOT = path.resolve(__dirname, '..')
 const BACKEND_DIR = path.join(REPO_ROOT, 'backend')
 const ICON_PATH = path.join(__dirname, 'assets', 'icon.png')
-const DEFAULT_PORT = Number(process.env.XUNWEN_PORT || 18780)
+const DEFAULT_PORT = Number(process.env.PERUSE_PORT || 18780)
 
 let mainWindow = null
 let backendProc = null
 let ownedBackend = false
 let activeUrl = null
 
-app.setName('循文')
+app.setName('Peruse')
 
 // 单实例保护：重复点击图标时聚焦已有窗口
 const gotLock = app.requestSingleInstanceLock()
@@ -82,7 +82,7 @@ function checkHealth(port, timeoutMs = 1200) {
         res.on('end', () => {
           try {
             const parsed = JSON.parse(body)
-            resolve(res.statusCode === 200 && parsed && parsed.app === 'xunwen')
+            resolve(res.statusCode === 200 && parsed && parsed.app === 'peruse')
           } catch {
             resolve(false)
           }
@@ -121,8 +121,8 @@ function findFreePort(startPort) {
 }
 
 function resolvePythonExecutable() {
-  if (process.env.XUNWEN_PYTHON && fs.existsSync(process.env.XUNWEN_PYTHON)) {
-    return process.env.XUNWEN_PYTHON
+  if (process.env.PERUSE_PYTHON && fs.existsSync(process.env.PERUSE_PYTHON)) {
+    return process.env.PERUSE_PYTHON
   }
   const winPy = path.join(BACKEND_DIR, '.venv', 'Scripts', 'python.exe')
   const unixPy = path.join(BACKEND_DIR, '.venv', 'bin', 'python')
@@ -132,7 +132,7 @@ function resolvePythonExecutable() {
 }
 
 async function ensureBackendRunning() {
-  // 1. 优先复用已在默认端口健康运行的循文服务
+  // 1. 优先复用已在默认端口健康运行的 Peruse 服务
   if (await checkHealth(DEFAULT_PORT, 900)) {
     ownedBackend = false
     return `http://127.0.0.1:${DEFAULT_PORT}/`
@@ -143,7 +143,7 @@ async function ensureBackendRunning() {
   const python = resolvePythonExecutable()
   const env = {
     ...process.env,
-    XUNWEN_PORT: String(port),
+    PERUSE_PORT: String(port),
     PYTHONUNBUFFERED: '1',
   }
 
@@ -151,7 +151,7 @@ async function ensureBackendRunning() {
     python,
     [
       '-m',
-      'xunwen.launcher',
+      'peruse.launcher',
       '_serve',
       '--port',
       String(port),
@@ -202,15 +202,15 @@ function buildAppMenu() {
     ...(isMac
       ? [
           {
-            label: '循文',
+            label: 'Peruse',
             submenu: [
-              { role: 'about', label: '关于循文' },
+              { role: 'about', label: '关于 Peruse' },
               { type: 'separator' },
-              { role: 'hide', label: '隐藏循文' },
+              { role: 'hide', label: '隐藏 Peruse' },
               { role: 'hideOthers', label: '隐藏其他' },
               { role: 'unhide', label: '全部显示' },
               { type: 'separator' },
-              { role: 'quit', label: '退出循文' },
+              { role: 'quit', label: '退出 Peruse' },
             ],
           },
         ]
@@ -238,7 +238,7 @@ function buildAppMenu() {
         { role: 'zoomOut', label: '缩小' },
         { type: 'separator' },
         { role: 'togglefullscreen', label: '切换全屏' },
-        ...(process.env.XUNWEN_DESKTOP_DEV === '1'
+        ...(process.env.PERUSE_DESKTOP_DEV === '1'
           ? [{ type: 'separator' }, { role: 'toggleDevTools', label: '开发者工具' }]
           : []),
       ],
@@ -265,7 +265,7 @@ async function createMainWindow() {
     y: st.y,
     minWidth: 960,
     minHeight: 620,
-    title: '循文 · Xunwen',
+    title: 'Peruse · 循文',
     icon: fs.existsSync(ICON_PATH) ? ICON_PATH : undefined,
     backgroundColor: bg,
     autoHideMenuBar: process.platform !== 'darwin',
@@ -308,7 +308,7 @@ async function createMainWindow() {
       )
     }
     dialog.showErrorBox(
-      '循文桌面端启动失败',
+      'Peruse 桌面端启动失败',
       `${msg}\n\n请确认已完成后端依赖安装（cd backend && uv sync）与前端构建（cd frontend && corepack pnpm build）。`,
     )
   }

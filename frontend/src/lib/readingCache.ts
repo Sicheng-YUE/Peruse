@@ -10,7 +10,7 @@ export interface CachedReadingPosition {
   client_ts: number
 }
 
-const KEY_PREFIX = 'xunwen.reading.v2.'
+const KEY_PREFIX = 'peruse.reading.v2.'
 
 export function loadCachedReadingPosition(paperId: string): CachedReadingPosition | null {
   try {

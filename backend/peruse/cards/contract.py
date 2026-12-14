@@ -1,6 +1,6 @@
 """Read the v0.2 ``Structure`` contract published by the parser (M1).
 
-Structure production belongs to M1 (``xunwen.structure`` / ``Store.publish_structure``).
+Structure production belongs to M1 (``peruse.structure`` / ``Store.publish_structure``).
 This module only reads ``doc.json`` (v2) and the current published
 ``structures/<doc_version>/<structure_version>/structure.json``, validates the
 shape, and builds the lookup maps used by validation and geometry.
@@ -25,7 +25,7 @@ def digest(value) -> str:
                                      separators=(",", ":")).encode()).hexdigest()
 
 
-# Compatibility alias: the canonical v2 block model now lives in xunwen.schema.
+# Compatibility alias: the canonical v2 block model now lives in peruse.schema.
 PaperBlockV2 = PaperBlock
 
 

@@ -14,7 +14,7 @@ export function presentProfileError(err: ApiError): ErrorPresentation {
     case 'PAPERLIBRARY_DIR_MISSING':
       return {
         title: '找不到 PaperLibrary 目录',
-        hint: `请检查本地服务的环境变量 XUNWEN_PAPERLIBRARY_DIR 配置（默认 ${DEFAULT_PAPERLIBRARY_PATH}），确认目录存在且可读；也可改用上传论文 / 手写描述。`,
+        hint: `请检查本地服务的环境变量 PERUSE_PAPERLIBRARY_DIR 配置（默认 ${DEFAULT_PAPERLIBRARY_PATH}），确认目录存在且可读；也可改用上传论文 / 手写描述。`,
       }
     case 'PAPERLIBRARY_UNAVAILABLE':
       return {

@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from .db import publish
 
 LOGGER = logging.getLogger(__name__)
-TOKEN_ENV = "XUNWEN_PARSE_TOKEN"
+TOKEN_ENV = "PERUSE_PARSE_TOKEN"
 RECORD_NAME = "parse-in-flight.json"
 STAGING_NAME = ".parse-in-flight.next"
 BOOT_ID = Path("/proc/sys/kernel/random/boot_id")

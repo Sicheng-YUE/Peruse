@@ -15,14 +15,14 @@ from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 from sqlalchemy import inspect
 
-from xunwen.api import create_app
-from xunwen.config import Settings
-from xunwen.db import make_engine
-from xunwen.migrate import migrate
-from xunwen.profiles import document, paperlibrary
-from xunwen.profiles.extract import ModelCallFailed, ModelUnavailable
-from xunwen.profiles.schema import ResearchProfile
-from xunwen.schema import NormalizedPaperDoc, PaperBlock, Problem, ViewerAsset
+from peruse.api import create_app
+from peruse.config import Settings
+from peruse.db import make_engine
+from peruse.migrate import migrate
+from peruse.profiles import document, paperlibrary
+from peruse.profiles.extract import ModelCallFailed, ModelUnavailable
+from peruse.profiles.schema import ResearchProfile
+from peruse.schema import NormalizedPaperDoc, PaperBlock, Problem, ViewerAsset
 
 PORT = 18841
 BASE_URL = f"http://127.0.0.1:{PORT}"
@@ -175,7 +175,7 @@ def test_stale_expired_and_empty_batches(system):
     batch = client.post(f"{url}/import/text", json={"text": TEXT}).json()
     assert client.patch(url, json={"revision": 1, "name": "新名"}).status_code == 200
     error(post_merge(client, url, batch, revision=2), 409, "PROFILE_REVISION_CONFLICT")
-    with sqlite3.connect(settings.data_dir / "xunwen.sqlite3") as connection:
+    with sqlite3.connect(settings.data_dir / "peruse.sqlite3") as connection:
         connection.execute("UPDATE profile_candidate_batches SET expires_at = ? WHERE id = ?",
                            ("2000-01-01T00:00:00.000000Z", batch["id"]))
     error(post_merge(client, url, batch, revision=2), 409, "CANDIDATE_BATCH_UNAVAILABLE")
@@ -183,7 +183,7 @@ def test_stale_expired_and_empty_batches(system):
     empty = client.post(f"{url}/import/text", json={"text": TEXT})
     assert empty.status_code == 200 and empty.json()["candidates"] == []
     error(post_merge(client, url, empty.json()), 422, "INVALID_REQUEST")
-    with sqlite3.connect(settings.data_dir / "xunwen.sqlite3") as connection:
+    with sqlite3.connect(settings.data_dir / "peruse.sqlite3") as connection:
         assert connection.execute("SELECT result FROM profile_candidate_batches WHERE id = ?",
                                   (batch["id"],)).fetchone() == (None,)
 
@@ -316,7 +316,7 @@ def test_document_validation(system, monkeypatch):
     error(client.post(endpoint, files={"file": ("encrypted.pdf", upload_bytes("pdf", encrypted=True))},
                       data={"kind": "cv"}), 422, "PDF_ENCRYPTED")
     assert not extractor.requests
-    monkeypatch.setattr("xunwen.api.UPLOAD_LIMIT", 4)
+    monkeypatch.setattr("peruse.api.UPLOAD_LIMIT", 4)
     error(client.post(endpoint, files={"file": ("test.md", b"12345")}, data={"kind": "cv"}),
           413, "FILE_TOO_LARGE")
 
@@ -383,8 +383,8 @@ def test_paperlibrary_read_only_opens_hashes_and_progressive_scan(system, tmp_pa
     note = library / "papers" / "paper-0" / "notes.md"
     note.unlink()
     note.symlink_to(outside / "meta.yaml")
-    monkeypatch.setenv("XUNWEN_PAPERLIBRARY_DIR", str(library))
-    monkeypatch.setenv('XUNWEN_PAPERLIBRARY_ENABLED', 'true')
+    monkeypatch.setenv("PERUSE_PAPERLIBRARY_DIR", str(library))
+    monkeypatch.setenv('PERUSE_PAPERLIBRARY_ENABLED', 'true')
     before = file_snapshot(library)
     actual_open = os.open
     reads = []
@@ -454,8 +454,8 @@ def test_upgrade_from_arxiv_revision_has_one_head(tmp_path):
 def test_paperlibrary_missing_directory_and_entry_point_are_distinct(system, tmp_path, monkeypatch):
     _, client, _ = system
     url = profile_url(create(client))
-    monkeypatch.setenv("XUNWEN_PAPERLIBRARY_DIR", str(tmp_path / "missing-library"))
-    monkeypatch.setenv('XUNWEN_PAPERLIBRARY_ENABLED', 'true')
+    monkeypatch.setenv("PERUSE_PAPERLIBRARY_DIR", str(tmp_path / "missing-library"))
+    monkeypatch.setenv('PERUSE_PAPERLIBRARY_ENABLED', 'true')
     for payload in ({}, {"deep": True}):
         response = client.post(f"{url}/import/paperlibrary", json=payload)
         error(response, 409, "PAPERLIBRARY_DIR_MISSING")
@@ -463,8 +463,8 @@ def test_paperlibrary_missing_directory_and_entry_point_are_distinct(system, tmp
 
     library = library_fixture(tmp_path)
     (library / "START_HERE.md").unlink()
-    monkeypatch.setenv("XUNWEN_PAPERLIBRARY_DIR", str(library))
-    monkeypatch.setenv('XUNWEN_PAPERLIBRARY_ENABLED', 'true')
+    monkeypatch.setenv("PERUSE_PAPERLIBRARY_DIR", str(library))
+    monkeypatch.setenv('PERUSE_PAPERLIBRARY_ENABLED', 'true')
     response = client.post(f"{url}/import/paperlibrary", json={"deep": True})
     error(response, 409, "PAPERLIBRARY_UNAVAILABLE")
     assert "START_HERE.md" in response.json()["error"]["message"]
@@ -474,8 +474,8 @@ def test_paperlibrary_missing_directory_and_entry_point_are_distinct(system, tmp
 def test_paperlibrary_evidence_has_counts_and_sources(system, tmp_path, monkeypatch):
     _, client, _ = system
     library = library_fixture(tmp_path)
-    monkeypatch.setenv("XUNWEN_PAPERLIBRARY_DIR", str(library))
-    monkeypatch.setenv('XUNWEN_PAPERLIBRARY_ENABLED', 'true')
+    monkeypatch.setenv("PERUSE_PAPERLIBRARY_DIR", str(library))
+    monkeypatch.setenv('PERUSE_PAPERLIBRARY_ENABLED', 'true')
     url = profile_url(create(client, interest_topics=[{"value": "signals"}]))
     response = client.post(f"{url}/import/paperlibrary", json={"deep": True})
     assert response.status_code == 200, response.text
@@ -517,7 +517,7 @@ def test_docx_conversion_timeout_is_classified_and_cleans_temp(system, monkeypat
     def timeout(*_args, **_kwargs):
         raise subprocess.TimeoutExpired("soffice", 120)
 
-    monkeypatch.setattr("xunwen.parsing.subprocess.run", timeout)
+    monkeypatch.setattr("peruse.parsing.subprocess.run", timeout)
     response = client.post(
         endpoint, files={"file": ("synthetic.docx", upload_bytes("docx"))}, data={"kind": "cv"},
     )
@@ -534,7 +534,7 @@ def test_real_word_converter_timeout_is_classified(system, monkeypatch):
     def timeout(args, **_kwargs):
         raise subprocess.TimeoutExpired(args, 120)
 
-    monkeypatch.setattr("xunwen.parsing.subprocess.run", timeout)
+    monkeypatch.setattr("peruse.parsing.subprocess.run", timeout)
     response = client.post(
         endpoint, files={"file": ("synthetic.docx", upload_bytes("docx"))}, data={"kind": "cv"},
     )
@@ -627,9 +627,9 @@ def test_deep_scan_skips_missing_notes_until_three_read(system, tmp_path, monkey
     (template / "meta.yaml").write_text("title: Template\ntags: [sensors]\n", encoding="utf-8")
     (template / "notes.md").write_text("- **核心问题与方法**：模板主题\n", encoding="utf-8")
 
-    monkeypatch.setenv("XUNWEN_PAPERLIBRARY_DIR", str(library))
+    monkeypatch.setenv("PERUSE_PAPERLIBRARY_DIR", str(library))
 
-    monkeypatch.setenv('XUNWEN_PAPERLIBRARY_ENABLED', 'true')
+    monkeypatch.setenv('PERUSE_PAPERLIBRARY_ENABLED', 'true')
     response = client.post(f"{profile_url(create(client))}/import/paperlibrary", json={"deep": True})
     assert response.status_code == 200, response.text
     data = response.json()
@@ -644,8 +644,8 @@ def test_deep_scan_without_notes_reports_notice(system, tmp_path, monkeypatch):
     library = library_fixture(tmp_path)
     for note in library.glob("papers/*/notes.md"):
         note.unlink()
-    monkeypatch.setenv("XUNWEN_PAPERLIBRARY_DIR", str(library))
-    monkeypatch.setenv('XUNWEN_PAPERLIBRARY_ENABLED', 'true')
+    monkeypatch.setenv("PERUSE_PAPERLIBRARY_DIR", str(library))
+    monkeypatch.setenv('PERUSE_PAPERLIBRARY_ENABLED', 'true')
     response = client.post(f"{profile_url(create(client))}/import/paperlibrary", json={"deep": True})
     assert response.status_code == 200, response.text
     data = response.json()
@@ -658,8 +658,8 @@ def test_deep_scan_with_notes_but_no_topic_reports_notice(system, tmp_path, monk
     library = library_fixture(tmp_path)
     for note in library.glob("papers/*/notes.md"):
         note.write_text("## 一句话总结\n- 这里没有可识别的关注维度\n", encoding="utf-8")
-    monkeypatch.setenv("XUNWEN_PAPERLIBRARY_DIR", str(library))
-    monkeypatch.setenv('XUNWEN_PAPERLIBRARY_ENABLED', 'true')
+    monkeypatch.setenv("PERUSE_PAPERLIBRARY_DIR", str(library))
+    monkeypatch.setenv('PERUSE_PAPERLIBRARY_ENABLED', 'true')
     response = client.post(f"{profile_url(create(client))}/import/paperlibrary", json={"deep": True})
     assert response.status_code == 200, response.text
     data = response.json()

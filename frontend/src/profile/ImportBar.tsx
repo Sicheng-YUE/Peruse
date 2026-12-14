@@ -289,7 +289,7 @@ export function ImportBar({
             <ul className="xw-meta flex list-disc flex-col gap-0.5 pl-5 text-fg-muted">
               <li>绝不写入库内任何文件；不读取 writing/、figures/ 下的偏好文件。</li>
               <li>
-                库目录由本地服务的 <code>XUNWEN_PAPERLIBRARY_DIR</code> 配置，默认 <code>{DEFAULT_PAPERLIBRARY_PATH}</code>。
+                库目录由本地服务的 <code>PERUSE_PAPERLIBRARY_DIR</code> 配置，默认 <code>{DEFAULT_PAPERLIBRARY_PATH}</code>。
               </li>
             </ul>
             <div className="flex flex-wrap items-center gap-3">

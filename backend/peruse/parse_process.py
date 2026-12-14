@@ -46,7 +46,7 @@ class WatchedDoclingParser:
                 "formula_enrichment": formula_enrichment,
             }), encoding="utf-8")
             self.process = subprocess.Popen(
-                [sys.executable, "-m", "xunwen.parse_process", str(request), str(result)],
+                [sys.executable, "-m", "peruse.parse_process", str(request), str(result)],
                 stdin=subprocess.PIPE,
                 env={**os.environ, TOKEN_ENV: attempt.token},
                 start_new_session=True,
@@ -62,9 +62,9 @@ class WatchedDoclingParser:
             with self.process.stdin as gate:
                 gate.write(b"1")
             try:
-                timeout = float(os.environ.get("XUNWEN_FORMULA_TIMEOUT_SECONDS", "300")) if formula_enrichment else self.timeout
+                timeout = float(os.environ.get("PERUSE_FORMULA_TIMEOUT_SECONDS", "300")) if formula_enrichment else self.timeout
                 if not math.isfinite(timeout) or timeout <= 0:
-                    raise ValueError("XUNWEN_FORMULA_TIMEOUT_SECONDS must be a positive finite number")
+                    raise ValueError("PERUSE_FORMULA_TIMEOUT_SECONDS must be a positive finite number")
                 status = self.process.wait(timeout=timeout)
             except subprocess.TimeoutExpired as exc:
                 LOGGER.warning("Docling timed out after %s seconds", timeout)

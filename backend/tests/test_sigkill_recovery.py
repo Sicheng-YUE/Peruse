@@ -12,7 +12,7 @@ import pytest
 
 from test_imports import pdf_bytes
 from test_worker_process import wait_for
-from xunwen.parse_recovery import (
+from peruse.parse_recovery import (
     RECORD_NAME, TOKEN_ENV, ParseAttempt, ParseGroup, RecoveryError, boot_id, process_info, recover_parse,
 )
 
@@ -40,12 +40,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-from xunwen import db
-from xunwen.parsing import DoclingParser
-from xunwen.parse_recovery import RECORD_NAME, ParseAttempt, process_info
-from xunwen.schema import NormalizedPaperDoc, ViewerAsset
+from peruse import db
+from peruse.parsing import DoclingParser
+from peruse.parse_recovery import RECORD_NAME, ParseAttempt, process_info
+from peruse.schema import NormalizedPaperDoc, ViewerAsset
 
-root = Path(os.environ["XUNWEN_DATA_DIR"])
+root = Path(os.environ["PERUSE_DATA_DIR"])
 trace = Path(os.environ["RECOVERY_TEST_TRACE"])
 
 
@@ -116,9 +116,9 @@ DoclingParser.parse = parse
     env = {
         **os.environ,
         "PYTHONPATH": os.pathsep.join((str(instrumentation.parent), str(backend))),
-        "XUNWEN_PYTHON": sys.executable,
-        "XUNWEN_DATA_DIR": str(data),
-        "XUNWEN_PORT": str(port),
+        "PERUSE_PYTHON": sys.executable,
+        "PERUSE_DATA_DIR": str(data),
+        "PERUSE_PORT": str(port),
         "RECOVERY_TEST_TRACE": str(trace),
         "RECOVERY_TEST_GATE": "yes" if kill_before_release else "no",
     }

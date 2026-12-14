@@ -4,13 +4,13 @@ from pathlib import Path
 import httpx
 from fastapi.testclient import TestClient
 from pypdf import PdfWriter
-from xunwen.api import create_app
-from xunwen.arxiv import Arxiv
-from xunwen.config import Settings
-from xunwen.migrate import migrate
-from xunwen.providers import NoSecrets, ProviderAdapter, Secrets
-from xunwen.schema import NormalizedPaperDoc, PaperBlock, ViewerAsset
-from xunwen.worker import Worker
+from peruse.api import create_app
+from peruse.arxiv import Arxiv
+from peruse.config import Settings
+from peruse.migrate import migrate
+from peruse.providers import NoSecrets, ProviderAdapter, Secrets
+from peruse.schema import NormalizedPaperDoc, PaperBlock, ViewerAsset
+from peruse.worker import Worker
 
 
 class Parser:
@@ -28,11 +28,11 @@ def make_pdf(pages):
 
 
 def test_nondefault_data_never_reads_global_credentials_and_imports_do_not_send(tmp_path, monkeypatch):
-    monkeypatch.delenv('XUNWEN_SECRETS_FILE', raising=False)
-    monkeypatch.delenv('XUNWEN_CONFIG_DIR', raising=False)
+    monkeypatch.delenv('PERUSE_SECRETS_FILE', raising=False)
+    monkeypatch.delenv('PERUSE_CONFIG_DIR', raising=False)
     home = tmp_path / 'fake-home'; home.mkdir()
     monkeypatch.setattr(Path, 'home', lambda: home)
-    global_path = home / '.config/xunwen/secrets.env'
+    global_path = home / '.config/peruse/secrets.env'
     calls = []
     def network(request):
         calls.append(request)
@@ -57,8 +57,8 @@ def test_nondefault_data_never_reads_global_credentials_and_imports_do_not_send(
 
 def test_explicit_credentials_still_require_data_directory_consent(tmp_path, monkeypatch):
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     calls = []
     def network(request):
         calls.append(request)
@@ -102,8 +102,8 @@ def test_explicit_credentials_still_require_data_directory_consent(tmp_path, mon
 
 def test_all_content_paths_block_before_network_and_classification_degrades(tmp_path, monkeypatch):
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     calls = []
     def network(request):
         calls.append(request)
@@ -135,16 +135,16 @@ def test_all_content_paths_block_before_network_and_classification_degrades(tmp_
 
 
 def test_dev_requires_explicit_secrets_source(tmp_path, monkeypatch):
-    monkeypatch.delenv('XUNWEN_SECRETS_FILE', raising=False)
-    monkeypatch.delenv('XUNWEN_CONFIG_DIR', raising=False)
-    monkeypatch.setenv('XUNWEN_DEV', '1')
+    monkeypatch.delenv('PERUSE_SECRETS_FILE', raising=False)
+    monkeypatch.delenv('PERUSE_CONFIG_DIR', raising=False)
+    monkeypatch.setenv('PERUSE_DEV', '1')
     monkeypatch.setattr(Path, 'home', lambda: tmp_path)
-    default_data = tmp_path / '.local/share/xunwen'
+    default_data = tmp_path / '.local/share/peruse'
     adapter = ProviderAdapter(data_dir=default_data)
     assert isinstance(adapter.secrets, NoSecrets)
     assert adapter.secret_write is False
     config = tmp_path / 'explicit-config'
-    monkeypatch.setenv('XUNWEN_CONFIG_DIR', str(config))
+    monkeypatch.setenv('PERUSE_CONFIG_DIR', str(config))
     configured = ProviderAdapter(data_dir=default_data)
     assert isinstance(configured.secrets, Secrets)
     assert configured.secrets.path == config / 'secrets.env'
@@ -152,8 +152,8 @@ def test_dev_requires_explicit_secrets_source(tmp_path, monkeypatch):
 
 def test_connectivity_check_is_explicit_and_sends_only_fixed_prompt(tmp_path, monkeypatch):
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     requests = []
     def network(request):
         import json
@@ -171,8 +171,8 @@ def test_connectivity_check_is_explicit_and_sends_only_fixed_prompt(tmp_path, mo
 def test_successful_connectivity_check_is_logged_succeeded_with_usage(tmp_path, monkeypatch):
     """测通读完整个流：成功记为 succeeded 并带 usage；不能因提前关闭 generator 记成 failed / null。"""
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     body = (
         'data: {"choices":[{"delta":{"content":"OK"}}]}\n\n'
         'data: {"choices":[{"delta":{},"finish_reason":"stop"}],'
@@ -194,8 +194,8 @@ def test_revoke_waits_for_check_to_request_start(tmp_path, monkeypatch):
     from contextlib import contextmanager
     from concurrent.futures import ThreadPoolExecutor
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     calls = []
     import threading as _t; body_gate = _t.Event()
@@ -268,8 +268,8 @@ def test_revoke_interrupts_active_stream(tmp_path, monkeypatch):
     import threading
     from concurrent.futures import ThreadPoolExecutor
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     receiving = threading.Event(); closed = threading.Event(); release = threading.Event()
     class PausedStream(httpx.SyncByteStream):
@@ -300,8 +300,8 @@ def test_revoke_interrupts_active_stream(tmp_path, monkeypatch):
 
 
 def _cross_process_sender(data_dir, secret_file, receiving, closed, results):
-    from xunwen.db import Store
-    from xunwen.guides import GuideService
+    from peruse.db import Store
+    from peruse.guides import GuideService
     class PausedStream(httpx.SyncByteStream):
         def __iter__(self):
             yield b'data: {"choices":[{"delta":{"content":"first"}}]}\n\n'
@@ -324,8 +324,8 @@ def _cross_process_sender(data_dir, secret_file, receiving, closed, results):
 def test_revoke_interrupts_stream_in_another_process(tmp_path, monkeypatch):
     import multiprocessing
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     adapter = ProviderAdapter(transport=httpx.MockTransport(lambda _: None))
     context = multiprocessing.get_context('spawn')
@@ -352,8 +352,8 @@ def test_revoke_after_request_body_before_response_headers(tmp_path, monkeypatch
     import threading
     from concurrent.futures import ThreadPoolExecutor
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     sent, closed = threading.Event(), threading.Event()
     class BeforeHeadersTransport(httpx.BaseTransport):
@@ -410,9 +410,9 @@ def test_revoke_closes_real_local_connection_before_response_headers(tmp_path, m
                 pass
         listener.close()
     server_thread = threading.Thread(target=server, daemon=True); server_thread.start()
-    monkeypatch.setenv('XUNWEN_CUSTOM_BASE_URL', f'http://127.0.0.1:{port}/v1')
-    monkeypatch.setenv('XUNWEN_CUSTOM_MODELS', 'test-model')
-    monkeypatch.setenv('XUNWEN_CUSTOM_REQUIRES_SECRET', 'false')
+    monkeypatch.setenv('PERUSE_CUSTOM_BASE_URL', f'http://127.0.0.1:{port}/v1')
+    monkeypatch.setenv('PERUSE_CUSTOM_MODELS', 'test-model')
+    monkeypatch.setenv('PERUSE_CUSTOM_REQUIRES_SECRET', 'false')
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     adapter = ProviderAdapter(data_dir=settings.data_dir)
     with TestClient(create_app(settings, adapter), base_url='http://127.0.0.1:8000') as client:
@@ -436,7 +436,7 @@ def test_revoke_closes_real_local_connection_before_response_headers(tmp_path, m
 
 
 def _hold_consent_lock(root, ready, release, exclusive=False):
-    from xunwen.egress_lock import EgressLocks
+    from peruse.egress_lock import EgressLocks
     with EgressLocks(root).lock('deepseek', 'default', exclusive=exclusive):
         ready.set()
         release.wait(10)
@@ -444,7 +444,7 @@ def _hold_consent_lock(root, ready, release, exclusive=False):
 
 def _hold_pending_marker(root, ready):
     import threading
-    from xunwen.egress_lock import EgressLocks
+    from peruse.egress_lock import EgressLocks
     with EgressLocks(root).pending_revoke('deepseek', 'default'):
         ready.set()
         threading.Event().wait(10)
@@ -453,8 +453,8 @@ def _hold_pending_marker(root, ready):
 def test_stuck_lock_revocation_is_bounded_and_crash_markers_are_cleaned(tmp_path, monkeypatch):
     import multiprocessing
     import time
-    import xunwen.egress_lock as egress_lock
-    from xunwen.egress_lock import EgressLocks
+    import peruse.egress_lock as egress_lock
+    from peruse.egress_lock import EgressLocks
     monkeypatch.setattr(egress_lock, 'LOCK_TIMEOUT', .2)
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     adapter = ProviderAdapter(transport=httpx.MockTransport(lambda _: None))
@@ -503,8 +503,8 @@ def test_stuck_stream_close_has_bounded_revoke_and_invalid_marker(tmp_path, monk
     import threading
     import time
     from concurrent.futures import ThreadPoolExecutor
-    import xunwen.egress_lock as egress_lock
-    from xunwen.egress_lock import ActiveStream
+    import peruse.egress_lock as egress_lock
+    from peruse.egress_lock import ActiveStream
     monkeypatch.setattr(egress_lock, 'LOCK_TIMEOUT', .2)
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     adapter = ProviderAdapter(transport=httpx.MockTransport(lambda _: None))
@@ -535,7 +535,7 @@ def test_card_revocation_during_stream_never_commits_partial_result(service, mon
     from concurrent.futures import ThreadPoolExecutor
     from sqlalchemy import select
     from test_cards import CardsUpstream, ack, enable
-    from xunwen.cards.store import CardResultRow, CardRunRow
+    from peruse.cards.store import CardResultRow, CardRunRow
     client, worker, upstream, paper, _, _ = service
     enable(client); ack(client)
     upstream.block_cards = {'blueprint'}
@@ -566,11 +566,11 @@ def test_card_revocation_during_stream_never_commits_partial_result(service, mon
 def test_sender_shared_lock_timeout_is_retryable_and_recovers(tmp_path, monkeypatch):
     import multiprocessing
     import time
-    import xunwen.egress_lock as egress_lock
+    import peruse.egress_lock as egress_lock
     monkeypatch.setattr(egress_lock, 'LOCK_TIMEOUT', .2)
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     calls = []
     def transport(request):
@@ -607,12 +607,12 @@ def test_sender_shared_lock_timeout_is_retryable_and_recovers(tmp_path, monkeypa
 def test_revoke_invalidates_preapproved_sender_stalled_before_registration(tmp_path, monkeypatch):
     import threading
     from concurrent.futures import ThreadPoolExecutor
-    import xunwen.egress_lock as egress_lock
-    import xunwen.providers as providers
+    import peruse.egress_lock as egress_lock
+    import peruse.providers as providers
     monkeypatch.setattr(egress_lock, 'LOCK_TIMEOUT', .2)
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     calls = []
     adapter = ProviderAdapter(transport=httpx.MockTransport(lambda request: calls.append(request)))
@@ -650,8 +650,8 @@ def test_scope_reduction_is_revocation_with_writer_priority(tmp_path, monkeypatc
     from contextlib import contextmanager
     from concurrent.futures import ThreadPoolExecutor
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     calls = []
     import threading as _t; body_gate = _t.Event()
@@ -718,7 +718,7 @@ def test_scope_reduction_is_revocation_with_writer_priority(tmp_path, monkeypatc
 def test_scope_reduction_is_bounded_when_lock_holder_is_stuck(tmp_path, monkeypatch):
     import multiprocessing
     import time
-    import xunwen.egress_lock as egress_lock
+    import peruse.egress_lock as egress_lock
     monkeypatch.setattr(egress_lock, 'LOCK_TIMEOUT', .2)
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     adapter = ProviderAdapter(transport=httpx.MockTransport(lambda _: None))
@@ -754,8 +754,8 @@ def test_stale_read_cannot_turn_reduction_into_unrevoked_write(tmp_path, monkeyp
     from contextlib import contextmanager
     from concurrent.futures import ThreadPoolExecutor
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     calls = []
     def transport(request):
@@ -806,8 +806,8 @@ def test_widening_or_reconfirming_does_not_interrupt_active_stream(tmp_path, mon
     import threading
     from concurrent.futures import ThreadPoolExecutor
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     calls = []; opened = threading.Event(); body_gate = threading.Event()
     def transport(request):
@@ -842,12 +842,12 @@ def test_crash_between_invalidation_and_commit_fails_closed(tmp_path, monkeypatc
     import threading
     from types import SimpleNamespace
     from concurrent.futures import ThreadPoolExecutor
-    from xunwen.api import Store
-    from xunwen.guides import GuideService
-    from xunwen.egress_lock import EgressLocks
+    from peruse.api import Store
+    from peruse.guides import GuideService
+    from peruse.egress_lock import EgressLocks
     path = tmp_path / 'explicit.env'
-    path.write_text('XUNWEN_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
-    monkeypatch.setenv('XUNWEN_SECRETS_FILE', str(path))
+    path.write_text('PERUSE_DEEPSEEK_DEFAULT_API_KEY=fake-test-token\n'); path.chmod(0o600)
+    monkeypatch.setenv('PERUSE_SECRETS_FILE', str(path))
     settings = Settings(data_dir=tmp_path / 'data'); migrate(settings)
     opened = threading.Event(); body_gate = threading.Event(); finished = []
     def transport(request):
@@ -896,7 +896,7 @@ def test_crash_between_invalidation_and_commit_fails_closed(tmp_path, monkeypatc
 
 def test_startup_cleans_sigkill_pending_and_preserves_live_marker(tmp_path):
     import multiprocessing
-    from xunwen.egress_lock import EgressLocks
+    from peruse.egress_lock import EgressLocks
     settings = Settings(data_dir=tmp_path / 'data', port=18347)
     migrate(settings)
     context = multiprocessing.get_context('spawn')

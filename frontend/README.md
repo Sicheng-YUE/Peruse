@@ -1,4 +1,4 @@
-# 循文 · 前端（F1 导入与阅读）
+# Peruse · 前端（F1 导入与阅读）
 
 React 19 + TypeScript + Vite 8 + Tailwind 4（主题用 CSS 变量 Token）+ 原生 pdfjs-dist 6.5.438。
 依赖全部精确锁定（无 `^`/`~`），以 `pnpm-lock.yaml` 为准；pdfjs 主包与 worker 来自同一个包，版本必然一致。
@@ -18,18 +18,18 @@ corepack pnpm test       # vitest
 corepack pnpm lint
 ```
 
-契约测试默认只跑 mock 与契约服务端；对真实后端跑（建议用临时 `XUNWEN_DATA_DIR` 启动后端，且 `XUNWEN_DEV_ORIGIN` 不影响这条 Node 直连）：
+契约测试默认只跑 mock 与契约服务端；对真实后端跑（建议用临时 `PERUSE_DATA_DIR` 启动后端，且 `PERUSE_DEV_ORIGIN` 不影响这条 Node 直连）：
 
 ```bash
-XUNWEN_PORT=8000 corepack pnpm test src/api/contract.live.test.ts        # 加 XUNWEN_LIVE_ARXIV=1 另测 arXiv 在线导入
+PERUSE_PORT=8000 corepack pnpm test src/api/contract.live.test.ts        # 加 PERUSE_LIVE_ARXIV=1 另测 arXiv 在线导入
 ```
 
 端口配置（非 `VITE_` 前缀，不进浏览器包，名字与后端一致）：
 
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
-| `XUNWEN_PORT` | 8000 | 后端 API 端口（代理目标 `http://127.0.0.1:$XUNWEN_PORT`） |
-| `XUNWEN_DEV_PORT` | 5173 | Vite 开发端口；改了要同步设置后端 `XUNWEN_DEV_ORIGIN` |
+| `PERUSE_PORT` | 8000 | 后端 API 端口（代理目标 `http://127.0.0.1:$PERUSE_PORT`） |
+| `PERUSE_DEV_PORT` | 5173 | Vite 开发端口；改了要同步设置后端 `PERUSE_DEV_ORIGIN` |
 
 开发服务器与 preview 只绑定 `127.0.0.1`。
 

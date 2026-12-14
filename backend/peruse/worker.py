@@ -187,9 +187,9 @@ class Worker:
         staged = hasattr(self.parser, "parse_stage")
         # Docling's CPU VLM formula enrichment takes ~35s/formula and hits the 300s timeout
         # on real papers. Keep it off by default for WatchedDoclingParser unless explicitly
-        # opted in via XUNWEN_FORMULA_ENRICHMENT=true; equations still render crisp PDF crops.
+        # opted in via PERUSE_FORMULA_ENRICHMENT=true; equations still render crisp PDF crops.
         default_formula = "false" if isinstance(self.parser, WatchedDoclingParser) else "true"
-        enabled = os.environ.get("XUNWEN_FORMULA_ENRICHMENT", default_formula).strip().lower() == "true"
+        enabled = os.environ.get("PERUSE_FORMULA_ENRICHMENT", default_formula).strip().lower() == "true"
         def save(doc):
             with tempfile.TemporaryDirectory(dir=directory) as work:
                 temp = Path(work) / "doc.json"
@@ -266,7 +266,7 @@ _DEFAULT_RUN_ONE = Worker.run_one
 
 
 def main():
-    startup_cutoff = os.environ.get("XUNWEN_WORKER_STARTUP_CUTOFF", _STARTUP_CUTOFF)
+    startup_cutoff = os.environ.get("PERUSE_WORKER_STARTUP_CUTOFF", _STARTUP_CUTOFF)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     settings = Settings.from_env()
     parser = WatchedDoclingParser(settings.parse_timeout)
@@ -288,7 +288,7 @@ def main():
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            raise SystemExit("Another worker is already using the Xunwen data directory")
+            raise SystemExit("Another worker is already using the Peruse data directory")
         worker.recover()
         warn_unrecorded_work(settings.data_dir)
         worker.guides.store.interrupt_running()
@@ -307,7 +307,7 @@ def main():
                         LOGGER.error("AI lane error (%s)", type(exc).__name__)
                         stop_event.wait(0.5)
 
-            ai_thread = threading.Thread(target=ai_loop, name="xunwen-ai-lane", daemon=True)
+            ai_thread = threading.Thread(target=ai_loop, name="peruse-ai-lane", daemon=True)
             ai_thread.start()
             try:
                 while not stopping:

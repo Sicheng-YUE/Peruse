@@ -1840,7 +1840,7 @@ wheels = [
 ]
 
 [[package]]
-name = "xunwen-backend"
+name = "peruse-backend"
 version = "0.3.0"
 source = { editable = "." }
 dependencies = [

@@ -54,7 +54,7 @@ def pinned_formula_snapshot(*_args, **_kwargs):
 
 def install_formula_pin():
     from docling.models.inference_engines.vlm.transformers_engine import TransformersVlmEngine
-    if hasattr(TransformersVlmEngine, "_xunwen_original_download_models"):
+    if hasattr(TransformersVlmEngine, "_peruse_original_download_models"):
         return
     original = TransformersVlmEngine.download_models
     def download(repo_id, *args, **kwargs):
@@ -63,15 +63,15 @@ def install_formula_pin():
                 raise FormulaModelUnavailable("Unexpected formula model revision")
             return pinned_formula_snapshot()
         return original(repo_id, *args, **kwargs)
-    TransformersVlmEngine._xunwen_original_download_models = original
+    TransformersVlmEngine._peruse_original_download_models = original
     TransformersVlmEngine.download_models = staticmethod(download)
     # Only the Transformers download path above verifies the pinned weights, so
     # the formula model must never be routed to MLX or vLLM by auto-selection.
     from docling.datamodel.vlm_engine_options import VlmEngineType
     from docling.models.inference_engines.vlm.auto_inline_engine import AutoInlineVlmEngine
-    AutoInlineVlmEngine._xunwen_original_select_engine = AutoInlineVlmEngine._select_engine
+    AutoInlineVlmEngine._peruse_original_select_engine = AutoInlineVlmEngine._select_engine
     def select_engine(self):
-        engine = type(self)._xunwen_original_select_engine(self)
+        engine = type(self)._peruse_original_select_engine(self)
         spec = self.model_spec
         if spec is not None and spec.default_repo_id == FORMULA_REPOSITORY and engine != VlmEngineType.TRANSFORMERS:
             raise FormulaModelUnavailable("Formula model must use the verified Transformers engine")
@@ -153,7 +153,7 @@ class DoclingParser:
         self.converter = None
         self._use_ocr = True
         self._converter_ocr = None
-        self.formula_enrichment = (os.environ.get("XUNWEN_FORMULA_ENRICHMENT", "true").lower() == "true"
+        self.formula_enrichment = (os.environ.get("PERUSE_FORMULA_ENRICHMENT", "true").lower() == "true"
                                    if formula_enrichment is None else formula_enrichment)
 
     def parse(self, paper_id, source, original, viewer, metadata):
@@ -161,7 +161,7 @@ class DoclingParser:
         from docling_core.transforms.serializer.markdown import MarkdownDocSerializer
 
         page_count, (pdf_title, pdf_author) = inspect_pdf(viewer, read_metadata=(source == "pdf"))
-        force_ocr = os.environ.get("XUNWEN_FORCE_OCR", "").strip().lower() == "true"
+        force_ocr = os.environ.get("PERUSE_FORCE_OCR", "").strip().lower() == "true"
         self._use_ocr = True if (force_ocr or source == "docx") else not _pdf_has_text_layer(viewer)
         try:
             result = self._converter().convert(original, raises_on_error=False)

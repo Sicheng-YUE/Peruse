@@ -4,7 +4,7 @@ set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-PORT="${XUNWEN_PORT:-18780}"
+PORT="${PERUSE_PORT:-18780}"
 
 run_pnpm() {
   if command -v pnpm >/dev/null 2>&1; then
@@ -31,4 +31,4 @@ if [ ! -x "$ROOT_DIR/backend/.venv/bin/python" ]; then
   (cd "$ROOT_DIR/backend" && uv sync)
 fi
 
-exec "$ROOT_DIR/backend/.venv/bin/python" -m xunwen.launcher "${1:-start}" --port "$PORT" "${@:2}"
+exec "$ROOT_DIR/backend/.venv/bin/python" -m peruse.launcher "${1:-start}" --port "$PORT" "${@:2}"

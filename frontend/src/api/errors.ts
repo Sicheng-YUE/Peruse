@@ -82,7 +82,7 @@ export function presentError(err: ApiError): ErrorPresentation {
     case 'NOT_FOUND':
       return { title: '找不到这篇论文', hint: '它可能已被删除。' }
     case 'FORBIDDEN_ORIGIN':
-      return { title: '请求被本地服务拒绝', hint: '开发端口变更后需同步设置后端 XUNWEN_DEV_ORIGIN。' }
+      return { title: '请求被本地服务拒绝', hint: '开发端口变更后需同步设置后端 PERUSE_DEV_ORIGIN。' }
     case 'PDF_RESOURCE_FAILED':
       return { title: '原文显示所需的资源加载失败', hint: '请确认本地服务能访问 /assets/pdfjs/（必要时重新构建前端并重启服务），然后重新加载原文。' }
     case 'INVALID_RESPONSE':
@@ -120,7 +120,7 @@ export function presentError(err: ApiError): ErrorPresentation {
     case 'GUIDE_NOT_READY':
       return { title: '还没有可局部重生成的结果', hint: '先生成整个 Pass。' }
     case 'SECRET_WRITE_DISABLED':
-      return { title: '当前部署不允许在界面写入密钥', hint: '请在 ~/.config/xunwen/secrets.env 中配置。' }
+      return { title: '当前部署不允许在界面写入密钥', hint: '请在 ~/.config/peruse/secrets.env 中配置。' }
     case 'TASK_NOT_CANCELLABLE':
       return { title: '任务已结束，无法中断', hint: null }
     default:

@@ -1,5 +1,5 @@
 /**
- * 循文 v0.2 前端 API 类型，逐字段对齐 docs/spec/api-v02.md。
+ * Peruse v0.2 前端 API 类型，逐字段对齐 docs/spec/api-v02.md。
  */
 import type { ApiError, BBox, Paper, PaperBlock } from './types'
 

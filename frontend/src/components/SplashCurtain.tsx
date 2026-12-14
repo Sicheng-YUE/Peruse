@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-const SPLASH_SESSION_KEY = 'xunwen.splash.seen.v22'
+const SPLASH_SESSION_KEY = 'peruse.splash.seen.v22'
 
 /**
  * 书卷启封开屏动画：
@@ -68,7 +68,7 @@ export function SplashCurtain({
           <span>循</span>
         </div>
         <div className="xw-splash-wordmark">循 文</div>
-        <div className="xw-splash-latin">XUNWEN · ARCHIVAL MONOGRAPH READER</div>
+        <div className="xw-splash-latin">PERUSE · ARCHIVAL MONOGRAPH READER</div>
         <div className="xw-splash-rule-mid" aria-hidden="true" />
         <div className="xw-splash-motto">展卷明理 · 逐段见微</div>
       </div>

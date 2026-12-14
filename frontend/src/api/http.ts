@@ -103,7 +103,7 @@ async function readError(res: Response, path: string): Promise<ApiRequestError> 
         retryable: e.retryable,
       })
     }
-    console.error(`[循文] ${path} 的错误响应（HTTP ${res.status}）不符合 docs/spec/api.md：`, problems)
+    console.error(`[Peruse] ${path} 的错误响应（HTTP ${res.status}）不符合 docs/spec/api.md：`, problems)
     const err = invalidResponseError(`${path}（HTTP ${res.status}）`, problems)
     return new ApiRequestError(res.status, err.apiError)
   }
@@ -181,7 +181,7 @@ export async function readJson<T>(res: Response, path: string, validate: Validat
   }
   const problems = validate(body)
   if (problems.length) {
-    console.error(`[循文] ${path} 响应不符合接口契约：`, problems)
+    console.error(`[Peruse] ${path} 响应不符合接口契约：`, problems)
     throw invalidResponseError(path, problems)
   }
   return body as T
@@ -320,7 +320,7 @@ export class HttpApiClient implements ApiClient {
       // 已知事件的数据必须符合契约，否则不交给界面（data:null 等会在渲染时白屏），关闭订阅并报告错误（复核必须改 7）
       const problems = parsed ? validateTaskEvent(parsed.type, parsed.data, taskId) : [`SSE ${type} 的 data 不是合法 JSON`]
       if (!parsed || problems.length) {
-        console.error(`[循文] 任务 ${taskId} 的 SSE 事件不符合 docs/spec/api.md：`, problems)
+        console.error(`[Peruse] 任务 ${taskId} 的 SSE 事件不符合 docs/spec/api.md：`, problems)
         close()
         const err = invalidResponseError(`/api/tasks/${taskId}/events`, problems)
         if (handlers.onError) handlers.onError(err.apiError)
@@ -439,7 +439,7 @@ export class HttpApiClient implements ApiClient {
       const parsed = parseCardSseEvent(type, String(me.data), me.lastEventId ?? '')
       const problems = parsed ? validateCardEvent(parsed.type, parsed.data, taskId) : [`CardSSE ${type} 的 data 不是合法 JSON`]
       if (!parsed || problems.length) {
-        console.error(`[循文] 卡片任务 ${taskId} 的 SSE 事件不符合 docs/spec/api-v02.md：`, problems)
+        console.error(`[Peruse] 卡片任务 ${taskId} 的 SSE 事件不符合 docs/spec/api-v02.md：`, problems)
         close()
         const err = invalidResponseError(path, problems)
         if (handlers.onError) handlers.onError(err.apiError)

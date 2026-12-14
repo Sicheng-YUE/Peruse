@@ -66,7 +66,7 @@ export class HttpProfileClient implements ProfileClient {
     }
     const problems = validate(body)
     if (problems.length > 0) {
-      console.error(`[循文] ${path} 的响应不符合 docs/spec/api-f4.md：`, problems)
+      console.error(`[Peruse] ${path} 的响应不符合 docs/spec/api-f4.md：`, problems)
       throw invalidResponseError(path, problems)
     }
     return body as T

@@ -247,7 +247,7 @@ def require_enabled():
 
 def scan_library(profile: ResearchProfile, deep: bool) -> LibraryScan:
     require_enabled()
-    root = Path(os.environ.get("XUNWEN_PAPERLIBRARY_DIR", "~/PaperLibrary")).expanduser()
+    root = Path(os.environ.get("PERUSE_PAPERLIBRARY_DIR", "~/PaperLibrary")).expanduser()
     opened = False
     try:
         with open_directory(root) as library:
