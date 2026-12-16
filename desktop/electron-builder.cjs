@@ -23,9 +23,10 @@ module.exports = {
     maintainer: 'Sicheng-YUE <Sicheng-YUE@users.noreply.github.com>',
   },
   mac: {
+    signIgnore: ['/Contents/Resources/(models|frontend)/', '[.](onnx|safetensors|ttf|woff2?|png|jpg|zip|gz|a)$'],
     target: ['dmg'], icon: 'assets/icon.png', category: 'public.app-category.education',
     artifactName: 'Peruse-${version}-${arch}.${ext}',
-    ...(process.env.CSC_LINK ? { hardenedRuntime: true, notarize: true } : { identity: '-', notarize: false }),
+    ...(process.env.CSC_LINK ? { hardenedRuntime: true, notarize: true } : { identity: '-', hardenedRuntime: false, notarize: false }),
   },
   win: { target: ['nsis'], icon: 'assets/icon.png', artifactName: 'Peruse-Setup-${version}-${arch}.${ext}' },
   nsis: { oneClick: false, allowToChangeInstallationDirectory: true, deleteAppDataOnUninstall: false },
