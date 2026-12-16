@@ -21,18 +21,20 @@ def child_command(module, *args):
     return [sys.executable, *options, '-m', module, *args]
 
 
-def own_process_tree():
+def own_process_tree(proc):
     """A non-inheritable job handle closes on a backend crash, killing descendants."""
     if os.name != 'nt':
         return None
-    import win32api
+    from uuid import uuid4
     import win32job
-    job = win32job.CreateJobObject(None, None)
+    job = win32job.CreateJobObject(None, "Peruse-worker-" + uuid4().hex)
     kind = win32job.JobObjectExtendedLimitInformation
     info = win32job.QueryInformationJobObject(job, kind)
     info['BasicLimitInformation']['LimitFlags'] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
     win32job.SetInformationJobObject(job, kind, info)
-    win32job.AssignProcessToJobObject(job, win32api.GetCurrentProcess())
+    # Use the handle from Popen, avoiding PID reuse. The supervisor must
+    # remain outside the job so closing it cannot terminate the API itself.
+    win32job.AssignProcessToJobObject(job, int(proc._handle))
     return job
 
 

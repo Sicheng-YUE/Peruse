@@ -66,10 +66,12 @@ class WorkerSupervisor:
                 proc = subprocess.Popen(child_command('peruse.worker'),
                     env={**os.environ, 'PERUSE_WORKER_STARTUP_CUTOFF': now(), 'PERUSE_SUPERVISED': '1'},
                     stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-                self.proc = proc
-                self.launched.set()
-                threading.Thread(target=self.read, args=(proc,), daemon=True).start()
+                job = None
                 try:
+                    job = own_process_tree(proc)
+                    self.proc = proc
+                    self.launched.set()
+                    threading.Thread(target=self.read, args=(proc,), daemon=True).start()
                     while proc.poll() is None and not self.stopping.wait(.25):
                         if time.monotonic() - self.beat > 60:
                             event('worker-timeout')
@@ -81,6 +83,8 @@ class WorkerSupervisor:
                     except subprocess.TimeoutExpired:
                         proc.kill()
                         proc.wait()
+                    if job is not None:
+                        job.Close()
                     self.proc = None
             except OSError as exc:
                 event('worker-spawn', code=exc.errno)
@@ -103,7 +107,6 @@ def serve(port, instance):
     from .api import create_app
 
     desktop = os.getenv('PERUSE_DESKTOP') == '1'
-    job = own_process_tree()  # retain until interpreter exit
     os.environ['PERUSE_INSTANCE_ID'] = instance or uuid4().hex
     with bind(port, desktop) as sock:
         port = sock.getsockname()[1]
