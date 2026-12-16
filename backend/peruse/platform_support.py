@@ -26,10 +26,15 @@ def wait_for_owner():
     if os.name != "nt":
         os.read(0, 1)
         return
-    # A blocking CRT read holds the fd lock while libraries such as torch
-    # initialise. Read from the pipe handle directly instead.
+    # A pending synchronous read on stdin can block DLL initialisation
+    # when a native library inspects the same handle. Peek only, so that
+    # the handle is idle between checks. EOF is reported as a pipe error.
+    import time
+    import win32pipe
+    handle = msvcrt.get_osfhandle(0)
     try:
-        wf.ReadFile(msvcrt.get_osfhandle(0), 1)
+        while not win32pipe.PeekNamedPipe(handle, 1)[1]:
+            time.sleep(0.25)
     except pywintypes.error as exc:
         if exc.winerror not in (109, 232, 233):  # broken / closing / disconnected pipe
             raise OSError(exc.winerror, "Owner pipe failed") from exc
