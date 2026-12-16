@@ -1,8 +1,9 @@
-"""Bounded, writer-preferring cross-process consent control for Linux."""
-import fcntl
+"""Bounded, writer-preferring cross-process consent control for local clients."""
+from .platform_support import fcntl, safe_open
 import hashlib
 import os
 import socket
+import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -53,16 +54,20 @@ class ActiveStream:
         self.address = 'peruse-egress-' + uuid4().hex
         self.registry = directory / self.address
         self.invalid = directory / ('invalid-' + self.address)
-        self.listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        self.listener.bind('\0' + self.address)
-        self.listener.listen(4)
+        self.done = threading.Event()
+        self.listener = None
+        if sys.platform == 'linux':
+            self.listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            self.listener.bind('\0' + self.address)
+            self.listener.listen(4)
         try:
-            fd = os.open(self.registry, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            fd = safe_open(self.registry, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             os.close(fd)
             self.thread = threading.Thread(target=self._listen, daemon=True)
             self.thread.start()
         except BaseException:
-            self.listener.close()
+            if self.listener is not None:
+                self.listener.close()
             self.registry.unlink(missing_ok=True)
             raise
 
@@ -83,6 +88,24 @@ class ActiveStream:
                     pass
 
     def _listen(self):
+        if self.listener is None:
+            # The invalidation marker also works across processes on macOS/Windows.
+            while not self.done.wait(.05):
+                if self.is_cancelled():
+                    self.cancelled.set()
+                    with self.socket_lock:
+                        if self.network_socket is not None:
+                            try:
+                                self.network_socket.shutdown(socket.SHUT_RDWR)
+                            except OSError:
+                                pass
+                    try:
+                        if self.response is not None:
+                            self.response.close()
+                    finally:
+                        self.client.close()
+                    return
+            return
         try:
             while True:
                 connection, _ = self.listener.accept()
@@ -115,11 +138,13 @@ class ActiveStream:
         except OSError:
             pass
         finally:
-            self.listener.close()
+            if self.listener is not None:
+                self.listener.close()
 
     def close(self):
         self.registry.unlink(missing_ok=True)
-        if self.thread.is_alive():
+        self.done.set()
+        if self.listener is not None and self.thread.is_alive():
             try:
                 with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
                     sock.settimeout(CLOSE_TIMEOUT)
@@ -159,7 +184,7 @@ class EgressLocks:
     def invalidate_generation(directory):
         ident = uuid4().hex
         temporary = directory / ('generation-' + ident)
-        fd = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+        fd = safe_open(temporary, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         try:
             os.write(fd, ident.encode('ascii'))
         finally:
@@ -171,7 +196,7 @@ class EgressLocks:
         active = False
         for path in directory.glob('pending-*'):
             try:
-                fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+                fd = safe_open(path, os.O_RDONLY)
             except FileNotFoundError:
                 continue
             try:
@@ -192,7 +217,7 @@ class EgressLocks:
         ident = uuid4().hex
         temporary = directory / ('prepare-' + ident)
         target = directory / ('pending-' + ident)
-        fd = os.open(temporary, os.O_CREAT | os.O_EXCL | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        fd = safe_open(temporary, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o600)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX)
             os.rename(temporary, target)
@@ -206,7 +231,7 @@ class EgressLocks:
     @contextmanager
     def lock(self, provider, variant, *, exclusive, deadline=None):
         directory = self._directory(provider, variant)
-        fd = os.open(directory / 'lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        fd = safe_open(directory / 'lock', os.O_CREAT | os.O_RDWR, 0o600)
         acquired = False
         try:
             _acquire(fd, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH,
@@ -223,7 +248,7 @@ class EgressLocks:
         directory = self._directory(provider, variant)
         if self.pending(directory):
             raise _revoked()
-        fd = os.open(directory / 'lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        fd = safe_open(directory / 'lock', os.O_CREAT | os.O_RDWR, 0o600)
         held = False
         try:
             _acquire(fd, fcntl.LOCK_SH, time.monotonic() + LOCK_TIMEOUT, lambda: self.pending(directory))
@@ -250,8 +275,12 @@ class EgressLocks:
             if time.monotonic() >= deadline:
                 break
             invalid = directory / ('invalid-' + entry.name)
-            fd = os.open(invalid, os.O_CREAT | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+            fd = safe_open(invalid, os.O_CREAT | os.O_WRONLY, 0o600)
             os.close(fd)
+        if sys.platform != 'linux':
+            while any(entry.exists() for entry in entries) and time.monotonic() < deadline:
+                time.sleep(.02)
+            return
         for entry in entries:
             remaining = deadline - time.monotonic()
             if remaining <= 0:

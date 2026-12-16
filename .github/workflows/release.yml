@@ -1,0 +1,142 @@
+name: Build Peruse installers
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            platform: linux
+            arch: x64
+            extension: deb
+          - os: windows-2022
+            platform: win
+            arch: x64
+            extension: exe
+          - os: macos-15
+            platform: mac
+            arch: arm64
+            extension: dmg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.2'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.14'
+          enable-cache: false
+      - name: Check target and versions
+        shell: bash
+        run: |
+          node -e "if(process.arch !== '${{ matrix.arch }}') process.exit(1)"
+          python - <<'PY'
+          import json, os, pathlib, tomllib
+          versions = {json.loads(pathlib.Path(f"{p}/package.json").read_text(encoding="utf8"))["version"] for p in ["frontend","desktop"]}
+          version = tomllib.loads(pathlib.Path("backend/pyproject.toml").read_text())["project"]["version"]
+          assert versions == {version}
+          if os.environ["GITHUB_REF_TYPE"] == "tag":
+              assert os.environ["GITHUB_REF_NAME"] == "v" + version
+          PY
+          corepack enable
+      - name: Production web assets
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Desktop dependencies
+        working-directory: desktop
+        run: pnpm install --frozen-lockfile
+      - name: Stage portable Python, native dependencies and verified models
+        env:
+          PERUSE_STAGE: ${{ runner.temp }}/stage
+        run: |
+          python scripts/build_runtime.py "${{ runner.temp }}/stage"
+          python scripts/verify_release.py "${{ runner.temp }}/stage"
+      - name: Create installer
+        working-directory: desktop
+        env:
+          PERUSE_STAGE: ${{ runner.temp }}/stage
+          CSC_LINK: ${{ matrix.platform == 'mac' && secrets.MAC_CERTIFICATE || '' }}
+          CSC_KEY_PASSWORD: ${{ matrix.platform == 'mac' && secrets.MAC_CERTIFICATE_PASSWORD || '' }}
+          APPLE_ID: ${{ matrix.platform == 'mac' && secrets.APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ matrix.platform == 'mac' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ matrix.platform == 'mac' && secrets.APPLE_TEAM_ID || '' }}
+          WIN_CSC_LINK: ${{ matrix.platform == 'win' && secrets.WINDOWS_CERTIFICATE || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ matrix.platform == 'win' && secrets.WINDOWS_CERTIFICATE_PASSWORD || '' }}
+        run: pnpm run pack --${{ matrix.platform }} --${{ matrix.arch }}
+      - name: Install and test Debian package
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ./desktop/dist/*.deb
+          root=/opt/Peruse/resources
+          python scripts/verify_release.py "$root" --installer desktop/dist/*.deb
+          "$root/runtime/bin/python3.12" -IBu scripts/smoke_runtime.py "$root"
+      - name: Mount and test disk image
+        if: runner.os == 'macOS'
+        run: |
+          mount="$RUNNER_TEMP/peruse-dmg"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" desktop/dist/*.dmg
+          trap 'hdiutil detach "$mount"' EXIT
+          root="$mount/Peruse.app/Contents/Resources"
+          python scripts/verify_release.py "$root" --installer desktop/dist/*.dmg
+          "$root/runtime/bin/python3.12" -IBu scripts/smoke_runtime.py "$root"
+      - name: Install and test Windows package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = (Get-ChildItem desktop/dist/*.exe).FullName
+          $dest = Join-Path $env:RUNNER_TEMP "Peruse"
+          $result = Start-Process -FilePath $installer -ArgumentList "/S", "/D=$dest" -Wait -PassThru
+          if ($result.ExitCode -ne 0) { throw "Installer failed" }
+          $root = Join-Path $dest "resources"
+          python scripts/verify_release.py "$root" --installer "$installer"
+          if ($LASTEXITCODE -ne 0) { throw "Resource check failed" }
+          & "$root/runtime/python.exe" -IBu scripts/smoke_runtime.py "$root"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: peruse-${{ matrix.platform }}-${{ matrix.arch }}
+          path: desktop/dist/*.${{ matrix.extension }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-22.04
+    needs: build
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: peruse-*
+          path: installers
+          merge-multiple: true
+      - name: Publish all three verified installers together
+        working-directory: installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files=(*.deb *.exe *.dmg)
+          test "${#files[@]}" -eq 3
+          sha256sum "${files[@]}" > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Peruse · 循文 $GITHUB_REF_NAME" --generate-notes "${files[@]}" SHA256SUMS

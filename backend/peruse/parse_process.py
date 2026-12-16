@@ -1,5 +1,7 @@
 import json
 import logging
+import threading
+from .platform_support import child_command
 import math
 import os
 import subprocess
@@ -46,10 +48,10 @@ class WatchedDoclingParser:
                 "formula_enrichment": formula_enrichment,
             }), encoding="utf-8")
             self.process = subprocess.Popen(
-                [sys.executable, "-m", "peruse.parse_process", str(request), str(result)],
+                child_command("peruse.parse_process", str(request), str(result)),
                 stdin=subprocess.PIPE,
                 env={**os.environ, TOKEN_ENV: attempt.token},
-                start_new_session=True,
+                start_new_session=os.name != "nt",
             )
             child = process_info(self.process.pid)
             if child is None or child.state == "Z":
@@ -59,8 +61,8 @@ class WatchedDoclingParser:
             group_recorded = True
             # EOF before this release is an aborted launch. A SIGKILL can
             # leave a live parser only after its identity is recoverable.
-            with self.process.stdin as gate:
-                gate.write(b"1")
+            self.process.stdin.write(b"1")
+            self.process.stdin.flush()
             try:
                 timeout = float(os.environ.get("PERUSE_FORMULA_TIMEOUT_SECONDS", "300")) if formula_enrichment else self.timeout
                 if not math.isfinite(timeout) or timeout <= 0:
@@ -80,6 +82,8 @@ class WatchedDoclingParser:
             process = self.process
             original_error = sys.exception()
             try:
+                if process is not None:
+                    process.stdin.close()
                 if process is not None and not group_recorded:
                     process.kill()
                     process.stdin.close()
@@ -113,4 +117,11 @@ def main(request, result):
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     if sys.stdin.buffer.read(1) == b"1":
+        if os.getenv("PERUSE_SUPERVISED") == "1" or not sys.platform.startswith("linux"):
+            def watch_owner():
+                try:
+                    os.read(0, 1)
+                finally:
+                    os._exit(6)
+            threading.Thread(target=watch_owner, daemon=True).start()
         main(*sys.argv[1:])

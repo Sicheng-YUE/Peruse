@@ -13,8 +13,9 @@ from ..schema import Problem
 from .extract import ProposedItem
 from .schema import Evidence, EvidenceSource, ResearchProfile, text_key
 
-DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
-FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK
+if os.name != "nt":
+    DIR_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    FILE_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK
 TAG_LINE = re.compile(r"^\s*-\s+`([a-z0-9][a-z0-9-]*)`")
 HEADING = re.compile(r"^#{1,6}\s+(.+)")
 NOTE_TOPIC = re.compile(
@@ -45,6 +46,12 @@ class LibraryScan:
 def open_directory(path, parent=None):
     if not paperlibrary_enabled():  # last line of defence: a disabled channel opens nothing
         raise Problem(409, "PAPERLIBRARY_DISABLED", "PaperLibrary 渠道默认关闭（计划在 v0.3 开放）")
+    if os.name == "nt":
+        directory = Path(path) if parent is None else parent / path
+        if not directory.is_dir() or directory.is_junction() or directory.is_symlink():
+            raise OSError("Invalid library directory")
+        yield directory
+        return
     descriptor = os.open(path, DIR_FLAGS, dir_fd=parent)
     try:
         yield descriptor
@@ -54,7 +61,11 @@ def open_directory(path, parent=None):
 
 def read_text(parent, name, limit=MAX_INDEX_BYTES, *, prefix=False):
     try:
-        descriptor = os.open(name, FILE_FLAGS, dir_fd=parent)
+        if os.name == "nt":
+            from ..platform_support import safe_open
+            descriptor = safe_open(parent / name, os.O_RDONLY)
+        else:
+            descriptor = os.open(name, FILE_FLAGS, dir_fd=parent)
     except OSError:
         return None
     with os.fdopen(descriptor, "rb") as stream:

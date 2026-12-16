@@ -177,7 +177,7 @@ def create_app(settings: Settings, provider_adapter: ProviderAdapter | None = No
     try:
         app_version = package_version("peruse-backend")
     except PackageNotFoundError:
-        app_version = "0.3.0"
+        app_version = "2.3.0"
 
     @app.get("/api/egress-log")
     def egress_log(limit: int = Query(default=100, ge=1, le=100)):
@@ -187,6 +187,16 @@ def create_app(settings: Settings, provider_adapter: ProviderAdapter | None = No
     @app.get("/api/health")
     def health():
         return {"app": "peruse", "version": app_version, "instance_id": instance_id, "started_at": started_at}
+
+    @app.get("/api/ready")
+    @app.get("/api/runtime/status")
+    def readiness():
+        worker = getattr(app.state, "worker_status", lambda: "unmanaged")()
+        frontend_ok = (settings.frontend / "index.html").is_file()
+        ready = worker == "ready" and frontend_ok
+        return JSONResponse({**health(), "ready": ready, "worker": worker,
+                             "frontend": frontend_ok}, status_code=200 if ready else 503,
+                            headers={"Cache-Control": "no-store"})
 
     from .reading import ReadingStatePatch, get as get_reading, put as put_reading
 
@@ -289,12 +299,9 @@ def create_app(settings: Settings, provider_adapter: ProviderAdapter | None = No
             if exc.error.code not in {"DOC_NOT_READY", "STRUCTURE_NOT_READY"}:
                 raise
             return paper
-        hero_fig_id = None
-        try:
-            struct = store.structure(paper.id)
-            hero_fig_id = struct.hero_figure_id or (struct.figures[0].figure_id if struct.figures else None)
-        except Exception:
-            hero_fig_id = None
+        from .shelf_cache import load_shelf_meta
+        meta = load_shelf_meta(store.paper_dir(paper.id), store.structure_revision(paper.id))
+        hero_fig_id = meta.hero_figure_id
         core_keys = {"blueprint", "claims", "modules", "symbols"}
         if hero_fig_id:
             core_keys.add(f"hotspots:{hero_fig_id}")

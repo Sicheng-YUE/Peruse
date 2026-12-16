@@ -14,7 +14,13 @@ def _default_soffice() -> Path:
     if preferred.is_file():
         return preferred
     discovered = shutil.which("soffice") or shutil.which("libreoffice")
-    return Path(discovered) if discovered else preferred
+    if discovered:
+        return Path(discovered)
+    for candidate in (Path("/Applications/LibreOffice.app/Contents/MacOS/soffice"),
+                      Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "LibreOffice/program/soffice.exe"):
+        if candidate.is_absolute() and candidate.is_file():
+            return candidate
+    return preferred
 
 
 @dataclass(frozen=True)

@@ -123,13 +123,19 @@ def test_launcher_sets_worker_cutoff_before_api_start(tmp_path, monkeypatch):
     marker = '2026-12-12T00:00:00.123456Z'
     monkeypatch.setattr(db, 'now', lambda: marker)
     child = Mock()
+    child.stdout = io.BytesIO()
+    child.poll.return_value = None
     spawn = Mock(return_value=child)
-    run_server = Mock()
+    def running(**kwargs):
+        assert spawn.called
+        assert kwargs["sockets"][0].getsockname()[1] > 0
+
+    run_server = Mock(side_effect=running)
     monkeypatch.setattr(launcher.subprocess, 'Popen', spawn)
-    monkeypatch.setattr(uvicorn, 'run', run_server)
-    launcher.serve(18347, 'isolated-fixture-instance')
+    monkeypatch.setattr(uvicorn.Server, 'run', run_server)
+    launcher.serve(0, 'isolated-fixture-instance')
     assert spawn.call_args.kwargs['env']['PERUSE_WORKER_STARTUP_CUTOFF'] == marker
     assert spawn.call_args.args[0][-1] == 'peruse.worker'
     assert run_server.call_count == 1
-    child.terminate.assert_called_once()
+    child.stdin.close.assert_called_once()
     child.wait.assert_called_once()

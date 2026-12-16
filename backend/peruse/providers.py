@@ -1,11 +1,12 @@
 """OpenAI-compatible transport shared by guide generation and other local features."""
 
-import fcntl
+from .platform_support import fcntl, safe_open
 import hashlib
 import json
 import logging
 import math
 import os
+from .platform_support import sync_directory
 import re
 import stat
 import tempfile
@@ -72,12 +73,12 @@ class Secrets:
 
     def read(self):
         try:
-            fd = os.open(self.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            fd = safe_open(self.path, os.O_RDONLY)
         except FileNotFoundError:
             return {}
         with os.fdopen(fd, encoding="utf-8") as stream:
             mode = os.fstat(stream.fileno())
-            if not stat.S_ISREG(mode.st_mode) or stat.S_IMODE(mode.st_mode) != 0o600:
+            if not stat.S_ISREG(mode.st_mode) or (os.name != "nt" and stat.S_IMODE(mode.st_mode) != 0o600):
                 raise Problem(500, "INTERNAL_ERROR", "模型密钥文件需为权限 0600 的普通文件")
             if mode.st_size > 131072:
                 raise Problem(500, "INTERNAL_ERROR", "模型密钥文件过大")
@@ -95,7 +96,7 @@ class Secrets:
             raise invalid()
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         lock = self.path.with_name(self.path.name + ".lock")
-        fd = os.open(lock, os.O_CREAT | os.O_NOFOLLOW | os.O_RDWR, 0o600)
+        fd = safe_open(lock, os.O_CREAT | os.O_RDWR, 0o600)
         with os.fdopen(fd, "r+b") as stream:
             fcntl.flock(stream, fcntl.LOCK_EX)
             values = self.read()
@@ -109,13 +110,11 @@ class Secrets:
                         temporary.write(f"{name}={secret}\n")
                     temporary.flush()
                     os.fsync(temporary.fileno())
+                    temporary.close()
                     os.replace(path, self.path)
-                    directory = os.open(self.path.parent, os.O_RDONLY | os.O_DIRECTORY)
-                    try:
-                        os.fsync(directory)
-                    finally:
-                        os.close(directory)
+                    sync_directory(self.path.parent)
                 finally:
+                    temporary.close()
                     path.unlink(missing_ok=True)
 
 
@@ -175,7 +174,6 @@ class ProviderAdapter:
     def __init__(self, *, secrets=None, transport=None, data_dir=None):
         if secrets is None:
             secrets = secret_source(data_dir)
-        LOGGER.warning("密钥来源：%s", secrets.path if getattr(secrets, "path", None) else "无")
         self.egress_guard = None
         self.egress_locks = None
         self.secrets = secrets

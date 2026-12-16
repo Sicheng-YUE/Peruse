@@ -47,3 +47,17 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# Local desktop release artifacts and machine-specific signing files
+*.deb
+*.dmg
+*.exe
+*.pfx
+*.p12
+*.mobileprovision
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite-wal
+*.sqlite-shm
+/desktop/stage/
+/desktop/release/

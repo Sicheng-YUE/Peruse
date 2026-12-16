@@ -302,6 +302,17 @@ class DoclingParser:
                 do_ocr=self._use_ocr,
                 do_formula_enrichment=self.formula_enrichment,
             )
+            if os.environ.get("PERUSE_MODEL_DIR"):
+                from docling.datamodel.pipeline_options import RapidOcrOptions
+                import rapidocr
+                options.artifacts_path = Path(os.environ["PERUSE_MODEL_DIR"])
+                if self._use_ocr:
+                    models = Path(rapidocr.__file__).parent / "models"
+                    options.ocr_options = RapidOcrOptions(
+                        det_model_path=str(models / "PP-OCRv6_det_small.onnx"),
+                        rec_model_path=str(models / "PP-OCRv6_rec_small.onnx"),
+                        cls_model_path=str(models / "ch_ppocr_mobile_v2.0_cls_mobile.onnx"),
+                    )
             if self.formula_enrichment:
                 spec = options.code_formula_options.model_spec
                 options.code_formula_options.model_spec = spec.model_copy(update={"revision": FORMULA_REVISION}, deep=True)

@@ -1,4 +1,5 @@
 import os
+from .platform_support import sync_directory
 import json
 import shutil
 import tempfile
@@ -458,11 +459,7 @@ class Store:
 
 def publish(temporary: Path, target: Path):
     target.parent.mkdir(parents=True, exist_ok=True)
-    with temporary.open("rb") as stream:
+    with temporary.open("r+b" if os.name == "nt" else "rb") as stream:
         os.fsync(stream.fileno())
     temporary.replace(target)
-    descriptor = os.open(target.parent, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
+    sync_directory(target.parent)

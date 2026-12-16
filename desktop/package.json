@@ -1,14 +1,21 @@
 {
   "name": "peruse-desktop",
-  "version": "2.2.0",
-  "description": "Peruse · 循文 跨平台桌面客户端壳（Electron + 本地 Python 后端自管理）",
+  "version": "2.3.0",
+  "description": "循文 · 本地学术论文精读与自适应工作台",
   "private": true,
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "start:dev": "PERUSE_DESKTOP_DEV=1 electron ."
+    "start:dev": "PERUSE_DESKTOP_DEV=1 electron .",
+    "pack": "electron-builder --config electron-builder.cjs --publish never",
+    "unpack": "electron-builder --config electron-builder.cjs --dir --publish never"
   },
   "devDependencies": {
-    "electron": "^35.0.0"
-  }
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "packageManager": "pnpm@10.30.3",
+  "homepage": "https://github.com/Sicheng-YUE/Peruse",
+  "author": "Sicheng-YUE",
+  "desktopName": "peruse.desktop"
 }

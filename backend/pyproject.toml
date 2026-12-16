@@ -1,6 +1,6 @@
 [project]
 name = "peruse-backend"
-version = "0.3.0"
+version = "2.3.0"
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "alembic>=1.18,<2",
@@ -9,6 +9,9 @@ dependencies = [
     "fastapi>=0.135,<1",
     "httpx>=0.28,<1",
     "pydantic>=2.12,<3",
+    "psutil>=7,<8",
+    "onnxruntime>=1.22,<2",
+    "pywin32>=311; sys_platform == 'win32'",
     "pypdf>=6.10,<7",
     "pypdfium2>=5,<6",
     "python-multipart>=0.0.22,<1",

@@ -2,11 +2,13 @@
 from datetime import UTC, datetime
 _STARTUP_CUTOFF = datetime.now(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
 
-import fcntl
+from .platform_support import fcntl
 import logging
 import os
 import shutil
 import signal
+import sys
+import _thread
 import tempfile
 import threading
 import time
@@ -295,6 +297,23 @@ def main():
         worker.asks.store.interrupt_running()
         worker.cards.store.interrupt_running(cutoff=startup_cutoff)
         LOGGER.info("Import + AI dual-lane worker ready")
+        if os.getenv("PERUSE_SUPERVISED") == "1":
+            def parent():
+                try:
+                    os.read(0, 1)
+                except OSError:
+                    pass
+                _thread.interrupt_main()
+                time.sleep(6)
+                os._exit(5)
+
+            def heartbeat():
+                while not stopping:
+                    print("PERUSE_WORKER", "blocked" if worker.recovery_blocked else "ready", flush=True)
+                    time.sleep(3)
+
+            threading.Thread(target=parent, daemon=True).start()
+            threading.Thread(target=heartbeat, daemon=True).start()
         if type(worker).run_one is _DEFAULT_RUN_ONE:
             stop_event = threading.Event()
 

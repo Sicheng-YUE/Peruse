@@ -1,6 +1,9 @@
 import ctypes
+import sys
+import psutil
 import logging
 import os
+from .platform_support import sync_directory
 import shutil
 import signal
 import stat
@@ -85,10 +88,19 @@ class Process:
 
 
 def boot_id():
+    if not sys.platform.startswith("linux"):
+        return str(int(psutil.boot_time()))
     return BOOT_ID.read_text().strip()
 
 
 def process_info(pid):
+    if not sys.platform.startswith("linux"):
+        try:
+            proc = psutil.Process(pid)
+            state = "Z" if proc.status() == psutil.STATUS_ZOMBIE else "R"
+            return Process(pid, state, pid, pid, int(proc.create_time() * 1_000_000))
+        except psutil.NoSuchProcess:
+            return None
     try:
         stat = (Path("/proc") / str(pid) / "stat").read_text(errors="replace")
     except (FileNotFoundError, ProcessLookupError, PermissionError):
@@ -178,6 +190,15 @@ def stop_group(attempt):
         raise RecoveryError("Invalid Docling process-group record")
 
     deadline = time.monotonic() + 10
+    if not sys.platform.startswith("linux"):
+        # Owner pipe closure terminates the parser. Never signal a PID taken
+        # from a disk record on systems without pidfd.
+        while time.monotonic() < deadline:
+            proc = process_info(group.pid)
+            if proc is None or proc.state == "Z" or proc.started != group.started:
+                return
+            time.sleep(.05)
+        raise RecoveryError("Parser has not confirmed exit")
     quiet = False
     while True:
         members = group_processes(group.pgid)
@@ -225,11 +246,7 @@ def recover_parse(root):
         # The recorded token and inode authorize one attempt directory.
         attempt.remove_work(root)
         record.unlink()
-        descriptor = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(descriptor)
-        finally:
-            os.close(descriptor)
+        sync_directory(root)
     except OSError as exc:
         raise RecoveryError("Could not clean up the interrupted Docling parse") from exc
     LOGGER.debug("Cleared Docling parse record for paper %s", attempt.paper_id)
