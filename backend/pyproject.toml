@@ -1,6 +1,6 @@
 [project]
 name = "peruse-backend"
-version = "2.3.0"
+version = "2.3.1"
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "alembic>=1.18,<2",

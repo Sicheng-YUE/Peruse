@@ -374,6 +374,7 @@
 
 .skeleton-node {
   text-align: left;
+  overflow-wrap: anywhere;
   background-color: var(--bg-surface);
   border: 1px solid var(--border-default);
   border-top: 3px solid var(--fact-accent);
@@ -495,13 +496,23 @@
   margin-top: auto;
 }
 
+/* Short metrics stay side by side. A quoted passage gets its own line. */
 .skeleton-node-metric {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: 6px 12px;
   padding-top: 10px;
   border-top: 1px solid var(--border-subtle);
+}
+
+.skeleton-node-foot .cite-chip,
+.skeleton-metric-label,
+.skeleton-metric-val {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
 }
 
 .skeleton-metric-label {
@@ -515,7 +526,6 @@
   font-weight: 700;
   color: var(--brand-primary);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .skeleton-node.caution .skeleton-metric-val {

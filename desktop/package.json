@@ -1,6 +1,6 @@
 {
   "name": "peruse-desktop",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "循文 · 本地学术论文精读与自适应工作台",
   "private": true,
   "main": "main.cjs",

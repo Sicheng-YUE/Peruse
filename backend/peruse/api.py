@@ -177,7 +177,7 @@ def create_app(settings: Settings, provider_adapter: ProviderAdapter | None = No
     try:
         app_version = package_version("peruse-backend")
     except PackageNotFoundError:
-        app_version = "2.3.0"
+        app_version = "2.3.1"
 
     @app.get("/api/egress-log")
     def egress_log(limit: int = Query(default=100, ge=1, le=100)):

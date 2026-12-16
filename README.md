@@ -1,4 +1,4 @@
-# Peruse · 循文 (v2.3.0)
+# Peruse · 循文 (v2.3.1)
 
 > **展卷明理 · 逐段见微** — 面向学术研究者的本地论文精读与自适应视觉工作台。
 
@@ -58,9 +58,9 @@ Peruse（循文）把 PDF / DOCX / arXiv 论文解析为可溯源的结构化文
 
 | 系统 | 文件 | 安装 |
 |---|---|---|
-| Ubuntu / Debian x64 | `peruse_2.3.0_amd64.deb` | 在软件安装器中打开，或执行 `sudo apt install ./peruse_2.3.0_amd64.deb` |
-| Windows x64 | `Peruse-Setup-2.3.0-x64.exe` | 运行安装向导 |
-| macOS Apple Silicon | `Peruse-2.3.0-arm64.dmg` | 打开磁盘映像，将应用拖到“应用程序” |
+| Ubuntu / Debian x64 | `peruse_2.3.1_amd64.deb` | 在软件安装器中打开，或执行 `sudo apt install ./peruse_2.3.1_amd64.deb` |
+| Windows x64 | `Peruse-Setup-2.3.1-x64.exe` | 运行安装向导 |
+| macOS Apple Silicon | `Peruse-2.3.1-arm64.dmg` | 打开磁盘映像，将应用拖到“应用程序” |
 
 安装版内置 Python、Docling、CPU 推理库、基础版面及表格模型、RapidOCR 和预构建界面。数字 PDF 与扫描 PDF 的基础解析可离线运行。DOCX 转 PDF 仍需 LibreOffice，arXiv 下载与在线模型调用需要相应服务。大型公式增强权重不随包分发。未签名或未公证的构建可能被系统拦截。
 
