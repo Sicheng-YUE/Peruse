@@ -2,7 +2,7 @@
 from datetime import UTC, datetime
 _STARTUP_CUTOFF = datetime.now(UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
 
-from .platform_support import fcntl
+from .platform_support import fcntl, wait_for_owner
 import logging
 import os
 import shutil
@@ -300,7 +300,7 @@ def main():
         if os.getenv("PERUSE_SUPERVISED") == "1":
             def parent():
                 try:
-                    os.read(0, 1)
+                    wait_for_owner()
                 except OSError:
                     pass
                 _thread.interrupt_main()

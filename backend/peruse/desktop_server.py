@@ -10,7 +10,7 @@ import time
 from uuid import uuid4
 
 from .config import Settings
-from .platform_support import child_command, fcntl, own_process_tree
+from .platform_support import child_command, fcntl, own_process_tree, wait_for_owner
 
 
 def event(stage, **fields):
@@ -140,7 +140,7 @@ def serve(port, instance):
                 def parent():
                     # EOF also covers crashes of the owning Electron process.
                     try:
-                        os.read(0, 1)
+                        wait_for_owner()
                     except OSError:
                         pass
                     server.should_exit = True

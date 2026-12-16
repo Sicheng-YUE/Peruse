@@ -1,7 +1,7 @@
 import json
 import logging
 import threading
-from .platform_support import child_command
+from .platform_support import child_command, wait_for_owner
 import math
 import os
 import subprocess
@@ -116,11 +116,14 @@ def main(request, result):
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
-    if sys.stdin.buffer.read(1) == b"1":
+    if os.getenv("PERUSE_PARSE_TRACE") == "1":
+        import faulthandler
+        faulthandler.dump_traceback_later(75)
+    if os.read(0, 1) == b"1":
         if os.getenv("PERUSE_SUPERVISED") == "1" or not sys.platform.startswith("linux"):
             def watch_owner():
                 try:
-                    os.read(0, 1)
+                    wait_for_owner()
                 finally:
                     os._exit(6)
             threading.Thread(target=watch_owner, daemon=True).start()

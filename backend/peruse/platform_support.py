@@ -21,6 +21,20 @@ def child_command(module, *args):
     return [sys.executable, *options, '-m', module, *args]
 
 
+def wait_for_owner():
+    """Wait for EOF on the owner pipe without locking the Windows CRT stdin fd."""
+    if os.name != "nt":
+        os.read(0, 1)
+        return
+    # A blocking CRT read holds the fd lock while libraries such as torch
+    # initialise. Read from the pipe handle directly instead.
+    try:
+        wf.ReadFile(msvcrt.get_osfhandle(0), 1)
+    except pywintypes.error as exc:
+        if exc.winerror not in (109, 232, 233):  # broken / closing / disconnected pipe
+            raise OSError(exc.winerror, "Owner pipe failed") from exc
+
+
 def own_process_tree(proc):
     """A non-inheritable job handle closes on a backend crash, killing descendants."""
     if os.name != 'nt':

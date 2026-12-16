@@ -78,7 +78,7 @@ def smoke(root):
         port = busy.getsockname()[1]
         env = {k: v for k, v in os.environ.items() if not k.startswith(("PERUSE_", "PYTHON", "HF_"))}
         env.update(PERUSE_DATA_DIR=tmp, PERUSE_CONFIG_DIR=tmp, PERUSE_BUNDLED="1", PERUSE_DESKTOP="1",
-                   PERUSE_MODEL_DIR=str(root / "models"), HF_HOME=tmp, HF_HUB_OFFLINE="1", HOME=tmp,
+                   PERUSE_PARSE_TRACE="1", PERUSE_MODEL_DIR=str(root / "models"), HF_HOME=tmp, HF_HUB_OFFLINE="1", HOME=tmp,
                    USERPROFILE=tmp, XDG_CACHE_HOME=tmp, PATH=os.environ.get("SystemRoot", "") + "/System32")
         started = time.monotonic()
         p = subprocess.Popen([sys.executable, "-IBu", "-X", "utf8", "-m", "peruse.launcher", "_serve",
