@@ -132,5 +132,61 @@ def smoke(root):
         print("Clean exit")
 
 
+def desktop(root):
+    """Use the packaged GUI and its own supervisor, with disposable user state."""
+    if sys.platform == "darwin":
+        app = root.parent / "MacOS/Peruse"
+    else:
+        app = root.parent / ("Peruse.exe" if os.name == "nt" else "peruse")
+    assert app.is_file(), app
+    with tempfile.TemporaryDirectory(prefix="peruse-gui-") as tmp:
+        profile = Path(tmp) / "profile"
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("PERUSE_", "PYTHON", "HF_"))}
+        env.update(PERUSE_DATA_DIR=str(Path(tmp) / "library"), PERUSE_CONFIG_DIR=tmp,
+                   HOME=tmp, XDG_CONFIG_HOME=tmp, XDG_CACHE_HOME=tmp, HF_HOME=tmp)
+        log = profile / "runtime.log"
+        proc = subprocess.Popen([str(app), f"--user-data-dir={profile}"], cwd=tmp, env=env)
+        try:
+            def loaded():
+                if proc.poll() is not None:
+                    raise RuntimeError(f"Desktop exited: {proc.returncode}")
+                return log.exists() and "window-loaded" in log.read_text(encoding="utf8")
+            wait(loaded, 100)
+            port = json.loads((profile / "port.json").read_text())["port"]
+            address = f"http://127.0.0.1:{port}"
+            with httpx.Client(base_url=address, trust_env=False) as client:
+                assert client.get("/api/ready").json()["ready"]
+                assert client.get("/api/papers").json()["items"] == []
+                print("Electron window loaded, empty library and worker ready", flush=True)
+        except Exception:
+            if log.exists():
+                print(log.read_text(encoding="utf8")[-1500:])
+            raise
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=25)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
+                    raise
+        def released():
+            with socket.socket() as check:
+                return check.connect_ex(("127.0.0.1", port)) != 0
+        wait(released, 25)
+        print("Desktop backend port released", flush=True)
+
+
 if __name__ == "__main__":
-    smoke(Path(sys.argv[1]).resolve())
+    root = Path(sys.argv[1]).resolve()
+    if "--desktop-only" in sys.argv:
+        desktop(root)
+    else:
+        smoke(root)
+        if (root / "app.asar").is_file():
+            if sys.platform == "linux" and not os.environ.get("DISPLAY"):
+                subprocess.run(["xvfb-run", "-a", sys.executable, "-IBu", sys.argv[0],
+                                str(root), "--desktop-only"], check=True)
+            else:
+                desktop(root)
