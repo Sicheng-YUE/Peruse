@@ -1,5 +1,11 @@
 'use strict'
 const path = require('node:path')
+// GitHub Actions expands unset signing secrets to empty strings. The builder
+// resolves an empty certificate path to the working directory.
+for (const name of ['CSC_LINK', 'WIN_CSC_LINK', 'CSC_KEY_PASSWORD', 'WIN_CSC_KEY_PASSWORD',
+  'APPLE_ID', 'APPLE_APP_SPECIFIC_PASSWORD', 'APPLE_TEAM_ID']) {
+  if (!process.env[name]?.trim()) delete process.env[name]
+}
 const stage = process.env.PERUSE_STAGE
 if (!stage || !path.isAbsolute(stage)) throw Error('Set PERUSE_STAGE to the absolute clean build directory')
 
@@ -19,7 +25,7 @@ module.exports = {
   mac: {
     target: ['dmg'], icon: 'assets/icon.png', category: 'public.app-category.education',
     artifactName: 'Peruse-${version}-${arch}.${ext}',
-    ...(process.env.CSC_LINK ? { hardenedRuntime: true, notarize: true } : { identity: '-' }),
+    ...(process.env.CSC_LINK ? { hardenedRuntime: true, notarize: true } : { identity: '-', notarize: false }),
   },
   win: { target: ['nsis'], icon: 'assets/icon.png', artifactName: 'Peruse-Setup-${version}-${arch}.${ext}' },
   nsis: { oneClick: false, allowToChangeInstallationDirectory: true, deleteAppDataOnUninstall: false },
